@@ -724,7 +724,6 @@ ul, ol {
 
 .hero__logo {
   max-height: clamp(40px, 8vw, 64px);
-  width: auto;
   object-fit: contain;
 }
 

@@ -232,6 +232,8 @@ export function Hero({
             className="hero__logo"
             priority
             style={{
+              width: "auto",
+              height: "auto",
               opacity: from(2) ? 1 : 0,
               transform: from(2) ? "translateY(0)" : "translateY(8px)",
               transition: from(2)

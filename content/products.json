@@ -1,0 +1,115 @@
+{
+  "products": [
+    {
+      "slug": "family-quest",
+      "name": "Family Quest",
+      "tagline": "家族の冒険を、一緒に記録する。",
+      "description": "家族の日常を「クエスト」として記録し、子どもの成長と家族の物語を残すアプリ。親子で一緒に目標を設定し、達成の喜びを共有できる。",
+      "status": "active",
+      "statusLabel": "開発中",
+      "platform": ["iOS", "Android"],
+      "theme": {
+        "colorInteractive": "#C4603A",
+        "motionIntensity": "expressive"
+      },
+      "features": [
+        "クエスト（目標）管理",
+        "経験値・レベルシステム",
+        "家族メンバー管理",
+        "活動記録",
+        "マイルストーン追跡"
+      ],
+      "philosophy": "子どもの頃の記憶は、親が思うより早く薄れていく。Family Questは、日常のちいさな冒険を記録し、家族の物語を未来に残すために作られた。",
+      "targetUser": "小学生の子どもを持つ家族",
+      "stage": "Beta準備中"
+    },
+    {
+      "slug": "mgx",
+      "name": "MGX",
+      "tagline": "ポーカーを、学び、鍛え、深める。",
+      "description": "Mixed Game eXperience（MGX）は、AI対戦・ハンド分析・トレーニングを通じて、ポーカーの判断力と戦略性を高めるプラットフォーム。Badugiを起点に、複数のポーカー種目へ展開していく。",
+      "status": "development",
+      "statusLabel": "開発中",
+      "platform": ["iOS", "Android", "Web"],
+      "theme": {
+        "colorInteractive": "#C9A84C",
+        "motionIntensity": "expressive"
+      },
+      "features": [
+        "AI対戦",
+        "ハンド分析",
+        "トレーニングモード",
+        "統計ダッシュボード"
+      ],
+      "philosophy": "ポーカーの上達は孤独で非効率になりがちだ。MGXは、AIが一手ごとにフィードバックを返し、弱点を可視化することで、改善サイクルを最速化するために作られた。",
+      "targetUser": "ポーカープレイヤー",
+      "stage": "開発中"
+    },
+    {
+      "slug": "goen-note",
+      "name": "ご縁ノート",
+      "tagline": "人との縁を、大切に記録する。",
+      "description": "出会った人との「縁」を記録し、関係性の変化を可視化するツール。ビジネスでも、プライベートでも、人との繋がりを大切にしたい人へ。",
+      "status": "planning",
+      "statusLabel": "構想中",
+      "platform": ["iOS", "Android"],
+      "theme": {
+        "colorInteractive": "#B5867E",
+        "motionIntensity": "standard"
+      },
+      "features": [
+        "縁（人間関係）の記録",
+        "出会いのコンテキスト管理",
+        "関係性のタイムライン",
+        "大切な人へのリマインダー"
+      ],
+      "philosophy": "人間の縁は、意識しないと薄れていく。ご縁ノートは、大切な人との記憶と関係性を、時間の流れに逆らって守るために作られた。",
+      "targetUser": "人間関係を大切にしたい全ての人",
+      "stage": "コンセプト検証中"
+    },
+    {
+      "slug": "kurashi-cho",
+      "name": "くらし帳",
+      "tagline": "暮らしを、静かに記録する。",
+      "description": "家計管理の枠を超えた、暮らし全体の記録ツール。お金だけでなく、時間・エネルギー・感情も含めた「暮らしの質」を可視化する。",
+      "status": "concept",
+      "statusLabel": "構想中",
+      "platform": ["iOS"],
+      "theme": {
+        "colorInteractive": "#6B6B6B",
+        "motionIntensity": "minimal"
+      },
+      "features": [
+        "支出・収入の記録",
+        "暮らしのパターン分析",
+        "季節の変化の記録",
+        "シンプルなレポート"
+      ],
+      "philosophy": "くらし帳は、家計簿ではない。暮らしの記録である。数字の変化の中に、自分たちの生き方が見える。",
+      "targetUser": "暮らしを丁寧に整えたい人",
+      "stage": "コンセプト段階"
+    },
+    {
+      "slug": "kodomo-shisan",
+      "name": "子ども資産管理台帳",
+      "tagline": "子どもの未来を、家族で育てる。",
+      "description": "子どもの資産形成を、家族全員で管理・見守るツール。お年玉から始まり、将来の資産教育まで。親子で一緒に「お金」を学ぶ場を提供する。",
+      "status": "concept",
+      "statusLabel": "構想中",
+      "platform": ["iOS", "Android"],
+      "theme": {
+        "colorInteractive": "#B8922B",
+        "motionIntensity": "standard"
+      },
+      "features": [
+        "子どもの資産記録",
+        "家族での管理・閲覧",
+        "目標設定（大学費用・留学など）",
+        "資産教育コンテンツ"
+      ],
+      "philosophy": "子どものお金の教育は、早すぎることはない。子ども資産管理台帳は、親子が一緒にお金と向き合うための、静かな学びの場所として設計された。",
+      "targetUser": "子どもの資産形成を始めたい家族",
+      "stage": "コンセプト段階"
+    }
+  ]
+}

@@ -1,0 +1,94 @@
+import type { Metadata } from "next";
+import { Header } from "@/components/layout/Header";
+import { Footer } from "@/components/layout/Footer";
+import "@/styles/globals.css";
+
+export const metadata: Metadata = {
+  metadataBase: new URL("https://enishi-lab.com"),
+  title: {
+    default: "ENISHI-LAB — テクノロジーで、人間らしさを守る。",
+    template: "%s | ENISHI-LAB",
+  },
+  description:
+    "ENISHI-LABは、人の縁・記憶・暮らしを豊かにするプロダクトを作る会社です。Family Quest、MGX、ご縁ノートなど、人間らしい時間を取り戻すためのツールを開発しています。",
+  openGraph: {
+    type: "website",
+    locale: "ja_JP",
+    url: "https://enishi-lab.com",
+    siteName: "ENISHI-LAB",
+    title: "ENISHI-LAB — テクノロジーで、人間らしさを守る。",
+    description:
+      "ENISHI-LABは、人の縁・記憶・暮らしを豊かにするプロダクトを作る会社です。",
+    images: [
+      {
+        url: "/og-image.png",
+        width: 1200,
+        height: 630,
+        alt: "ENISHI-LAB",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "ENISHI-LAB — テクノロジーで、人間らしさを守る。",
+    description:
+      "ENISHI-LABは、人の縁・記憶・暮らしを豊かにするプロダクトを作る会社です。",
+    images: ["/og-image.png"],
+  },
+  robots: {
+    index: true,
+    follow: true,
+  },
+};
+
+export default function RootLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  return (
+    <html lang="ja" suppressHydrationWarning>
+      <head>
+        <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+        <link rel="icon" href="/favicon.png" type="image/png" sizes="32x32" />
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `
+              try {
+                var t = localStorage.getItem('enishi-theme');
+                if (t) document.documentElement.setAttribute('data-theme', t);
+              } catch(e) {}
+            `,
+          }}
+        />
+        {/* Schema.org Organization */}
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify({
+              "@context": "https://schema.org",
+              "@type": "Organization",
+              name: "ENISHI-LAB",
+              url: "https://enishi-lab.com",
+              description:
+                "テクノロジーで人間の縁・記憶・暮らしを豊かにするプロダクトを作る会社。",
+              foundingDate: "2024",
+              address: {
+                "@type": "PostalAddress",
+                addressCountry: "JP",
+              },
+              sameAs: [],
+            }),
+          }}
+        />
+      </head>
+      <body>
+        <Header />
+        <main id="main-content" tabIndex={-1}>
+          {children}
+        </main>
+        <Footer />
+      </body>
+    </html>
+  );
+}

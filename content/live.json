@@ -1,0 +1,77 @@
+{
+  "lastUpdated": "2026-07-01",
+  "currentFocus": [
+    "ENISHI-LAB コーポレートサイト リニューアル（Website Renewal v0.1）",
+    "Family Quest — RLS Phase A 実装",
+    "Company OS — UI Component Library 運用開始"
+  ],
+  "productStatus": {
+    "family-quest": {
+      "name": "Family Quest",
+      "phase": "Phase A — RLS実装",
+      "status": "active",
+      "statusLabel": "開発中",
+      "detail": "Row Level Security の書き込みRPC準備完了。Phase B（INSERT/UPDATE/DELETE RLS）へ移行予定。",
+      "milestone": "Phase B 完了 → Beta公開"
+    },
+    "mgx": {
+      "name": "MGX",
+      "phase": "設計フェーズ",
+      "status": "planning",
+      "statusLabel": "計画中",
+      "detail": "プロダクト設計書作成中。",
+      "milestone": "設計完了 → 開発開始"
+    },
+    "goen-note": {
+      "name": "ご縁ノート",
+      "phase": "コンセプト検証",
+      "status": "planning",
+      "statusLabel": "計画中",
+      "detail": "人間関係の「縁」を可視化するツール。MVP 設計中。",
+      "milestone": "コンセプト検証完了"
+    },
+    "kurashi-cho": {
+      "name": "くらし帳",
+      "phase": "コンセプト段階",
+      "status": "concept",
+      "statusLabel": "構想中",
+      "detail": "日々の暮らしを静かに記録するツール。",
+      "milestone": "コンセプト確定"
+    },
+    "kodomo-shisan": {
+      "name": "子ども資産管理台帳",
+      "phase": "コンセプト段階",
+      "status": "concept",
+      "statusLabel": "構想中",
+      "detail": "子どもの資産形成を家族で管理するツール。",
+      "milestone": "コンセプト確定"
+    }
+  },
+  "recentActivity": [
+    {
+      "date": "2026-07-01",
+      "product": "ENISHI-LAB OS",
+      "content": "UI Component Library v1.0.2 正式承認。全40コンポーネント Stable（Design Approved）。"
+    },
+    {
+      "date": "2026-07-01",
+      "product": "ENISHI-LAB OS",
+      "content": "Website Constitution 凍結。Design Constitution（BES/WDS/MDS）と並列構造で確立。"
+    },
+    {
+      "date": "2026-06-25",
+      "product": "Family Quest",
+      "content": "RLS Phase A — SELECT RLS 実装完了。書き込みRPC準備。"
+    },
+    {
+      "date": "2026-06-20",
+      "product": "ENISHI-LAB OS",
+      "content": "Motion Design System v1.0.1 正式承認。Hero Motion デバイス適応型レンジ確定。"
+    }
+  ],
+  "nextMilestone": {
+    "label": "Website Renewal v0.1 実装検証",
+    "target": "2026-07",
+    "description": "実装検証フェーズ完了後、Production Validation Review を実施。全コンポーネントの Production Validated ステータス付与。"
+  }
+}

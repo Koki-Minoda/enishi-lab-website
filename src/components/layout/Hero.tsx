@@ -98,42 +98,53 @@ export function Hero({
             style={{ display: "block" }}
           >
             <defs>
-              {/* Left beam gradient: teal → sky-blue */}
-              <linearGradient
-                id="hgL"
-                gradientUnits="userSpaceOnUse"
-                x1="-120" y1="330"
-                x2="720"  y2="345"
-              >
-                <stop offset="0%"   stopColor="#00D1C1" />
-                <stop offset="60%"  stopColor="#4A9EFF" />
-                <stop offset="100%" stopColor="#4A9EFF" />
+              {/* Left beam: teal → sky-blue, path-aligned */}
+              <linearGradient id="hgLeft" gradientUnits="userSpaceOnUse"
+                x1="-120" y1="330" x2="722" y2="344">
+                <stop offset="0%"   stopColor="#00D1C1" stopOpacity="0" />
+                <stop offset="15%"  stopColor="#00D1C1" />
+                <stop offset="65%"  stopColor="#4A9EFF" />
+                <stop offset="100%" stopColor="#4A9EFF" stopOpacity="0.7" />
               </linearGradient>
 
-              {/* Right beam gradient: blue → teal */}
-              <linearGradient
-                id="hgR"
-                gradientUnits="userSpaceOnUse"
-                x1="1160" y1="270"
-                x2="320"  y2="255"
-              >
-                <stop offset="0%"   stopColor="#2563FF" />
-                <stop offset="60%"  stopColor="#00D1C1" />
-                <stop offset="100%" stopColor="#00D1C1" />
+              {/* Right beam: blue → teal, path-aligned */}
+              <linearGradient id="hgRight" gradientUnits="userSpaceOnUse"
+                x1="1160" y1="270" x2="318" y2="256">
+                <stop offset="0%"   stopColor="#2563FF" stopOpacity="0" />
+                <stop offset="15%"  stopColor="#2563FF" />
+                <stop offset="65%"  stopColor="#00D1C1" />
+                <stop offset="100%" stopColor="#00D1C1" stopOpacity="0.7" />
               </linearGradient>
 
-              {/* Outer glow filter — large Gaussian blur */}
-              <filter id="hfO" x="-60%" y="-200%" width="220%" height="500%">
-                <feGaussianBlur stdDeviation="10" />
+              {/* Crossing bloom: white-core radial */}
+              <radialGradient id="bloomGrad" cx="50%" cy="50%" r="50%">
+                <stop offset="0%"   stopColor="#ffffff" stopOpacity="0.9" />
+                <stop offset="35%"  stopColor="#A8ECFF" stopOpacity="0.6" />
+                <stop offset="100%" stopColor="#4A9EFF" stopOpacity="0" />
+              </radialGradient>
+
+              {/* Outer aura: wide diffuse glow */}
+              <filter id="hfAura" x="-80%" y="-300%" width="260%" height="700%">
+                <feGaussianBlur stdDeviation="12" />
               </filter>
 
-              {/* Core bloom filter — slight glow around the bright centre line */}
-              <filter id="hfC" x="-25%" y="-120%" width="150%" height="340%">
-                <feGaussianBlur in="SourceGraphic" stdDeviation="3" result="b" />
+              {/* Mid glow: moderate blur */}
+              <filter id="hfMid" x="-40%" y="-150%" width="180%" height="400%">
+                <feGaussianBlur stdDeviation="5" />
+              </filter>
+
+              {/* Core: source + blur overlay for crisp bloom */}
+              <filter id="hfCore" x="-20%" y="-100%" width="140%" height="300%">
+                <feGaussianBlur in="SourceGraphic" stdDeviation="2" result="b" />
                 <feMerge>
                   <feMergeNode in="b" />
                   <feMergeNode in="SourceGraphic" />
                 </feMerge>
+              </filter>
+
+              {/* Bloom circle glow */}
+              <filter id="hfBloom" x="-60%" y="-200%" width="220%" height="500%">
+                <feGaussianBlur stdDeviation="8" />
               </filter>
             </defs>
 

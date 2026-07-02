@@ -648,6 +648,17 @@ ul, ol {
   }
 }
 
+/* ─── Hero Motion Tokens (v1.1) ─────────────────────────────────── */
+:root {
+  --motion-beam-duration: 2700ms;
+  --motion-beam-delay-base: 700ms;
+  --motion-beam-delay-r: 780ms;
+  --motion-bloom-duration: 2700ms;
+  --motion-bloom-delay: 700ms;
+  --ease-beam-entry: cubic-bezier(0.08, 0, 0.18, 1);
+  --ease-beam-draw: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
 /* ─── Hero component ────────────────────────────────────────────── */
 .hero {
   position: relative;

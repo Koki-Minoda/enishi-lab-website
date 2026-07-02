@@ -97,53 +97,47 @@ export function Hero({
             style={{ display: "block" }}
           >
             <defs>
-              {/* Left beam: teal → sky-blue, path-aligned */}
+              {/* ① hgLeft — Left beam core gradient (Spec §④) */}
               <linearGradient id="hgLeft" gradientUnits="userSpaceOnUse"
-                x1="-120" y1="330" x2="722" y2="344">
-                <stop offset="0%"   stopColor="#00D1C1" stopOpacity="0" />
-                <stop offset="15%"  stopColor="#00D1C1" />
-                <stop offset="65%"  stopColor="#4A9EFF" />
-                <stop offset="100%" stopColor="#4A9EFF" stopOpacity="0.7" />
+                x1="-120" y1="300" x2="720" y2="300">
+                <stop offset="0%"   stopColor="#05D6C5" />
+                <stop offset="50%"  stopColor="#38AAFF" />
+                <stop offset="100%" stopColor="#4A9EFF" />
               </linearGradient>
 
-              {/* Right beam: blue → teal, path-aligned */}
+              {/* ② hgRight — Right beam core gradient (Spec §④) */}
               <linearGradient id="hgRight" gradientUnits="userSpaceOnUse"
-                x1="1160" y1="270" x2="318" y2="256">
-                <stop offset="0%"   stopColor="#2563FF" stopOpacity="0" />
-                <stop offset="15%"  stopColor="#2563FF" />
-                <stop offset="65%"  stopColor="#00D1C1" />
-                <stop offset="100%" stopColor="#00D1C1" stopOpacity="0.7" />
+                x1="1160" y1="270" x2="320" y2="270">
+                <stop offset="0%"   stopColor="#1D5FDB" />
+                <stop offset="50%"  stopColor="#0E96C0" />
+                <stop offset="100%" stopColor="#00C8B8" />
               </linearGradient>
 
-              {/* Crossing bloom: white-core radial */}
+              {/* ③ bloomGrad — Crossing bloom radial (Spec §⑤) */}
               <radialGradient id="bloomGrad" cx="50%" cy="50%" r="50%">
-                <stop offset="0%"   stopColor="#ffffff" stopOpacity="0.9" />
-                <stop offset="35%"  stopColor="#A8ECFF" stopOpacity="0.6" />
-                <stop offset="100%" stopColor="#4A9EFF" stopOpacity="0" />
+                <stop offset="0%"   stopColor="#FFFFFF" stopOpacity="0.55" />
+                <stop offset="25%"  stopColor="#00D6C8" stopOpacity="0.30" />
+                <stop offset="60%"  stopColor="#00D6C8" stopOpacity="0.10" />
+                <stop offset="100%" stopColor="#00D6C8" stopOpacity="0.00" />
               </radialGradient>
 
-              {/* Outer aura: wide diffuse glow */}
-              <filter id="hfAura" x="-80%" y="-300%" width="260%" height="700%">
-                <feGaussianBlur stdDeviation="12" />
+              {/* ④ hfAura — Outer Glow filter (Spec §④ stdDeviation=14) */}
+              <filter id="hfAura" x="-80%" y="-400%" width="260%" height="900%">
+                <feGaussianBlur stdDeviation="14" />
               </filter>
 
-              {/* Mid glow: moderate blur */}
-              <filter id="hfMid" x="-40%" y="-150%" width="180%" height="400%">
-                <feGaussianBlur stdDeviation="5" />
+              {/* ⑤ hfMid — Mid Glow filter (Spec §④ stdDeviation=4) */}
+              <filter id="hfMid" x="-30%" y="-200%" width="160%" height="500%">
+                <feGaussianBlur stdDeviation="4" />
               </filter>
 
-              {/* Core: source + blur overlay for crisp bloom */}
-              <filter id="hfCore" x="-20%" y="-100%" width="140%" height="300%">
-                <feGaussianBlur in="SourceGraphic" stdDeviation="2" result="b" />
+              {/* ⑥ hfCore — Core Bloom filter (Spec §④ stdDeviation=2.5) */}
+              <filter id="hfCore" x="-20%" y="-150%" width="140%" height="400%">
+                <feGaussianBlur in="SourceGraphic" stdDeviation="2.5" result="b" />
                 <feMerge>
                   <feMergeNode in="b" />
                   <feMergeNode in="SourceGraphic" />
                 </feMerge>
-              </filter>
-
-              {/* Bloom circle glow */}
-              <filter id="hfBloom" x="-60%" y="-200%" width="220%" height="500%">
-                <feGaussianBlur stdDeviation="8" />
               </filter>
             </defs>
 

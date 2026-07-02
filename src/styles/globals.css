@@ -648,15 +648,18 @@ ul, ol {
   }
 }
 
-/* ─── Hero Motion Tokens (v1.1) ─────────────────────────────────── */
+/* ─── Hero Motion Tokens (v1.1) — Spec §⑯ ──────────────────────── */
 :root {
-  --motion-beam-duration: 2700ms;
-  --motion-beam-delay-base: 700ms;
-  --motion-beam-delay-r: 780ms;
-  --motion-bloom-duration: 2700ms;
-  --motion-bloom-delay: 700ms;
-  --ease-beam-entry: cubic-bezier(0.08, 0, 0.18, 1);
-  --ease-beam-draw: cubic-bezier(0.22, 1, 0.36, 1);
+  --enishi-mass-2:                 0.30;
+  --enishi-easing-awaken:          cubic-bezier(0.08, 0, 0.18, 1);
+  --enishi-easing-flow:            cubic-bezier(0.22, 1, 0.36, 1);
+  --enishi-easing-natural:         cubic-bezier(0.4, 0, 0.2, 1);
+  --enishi-pause-sacred:           700ms;
+  --enishi-pause-echo:             800ms;
+  --enishi-pause-stagger:          80ms;
+  --enishi-reveal-icon-from-scale: 0.94;
+  --enishi-reveal-icon-from-blur:  6px;
+  --enishi-reveal-text-from-y:     8px;
 }
 
 /* ─── Hero component ────────────────────────────────────────────── */
@@ -777,19 +780,19 @@ ul, ol {
 
 /* Animation trigger — added in JS when playing */
 .hero-beam--play {
-  animation: heroBeam var(--motion-beam-duration) linear var(--motion-beam-delay-base) both;
+  animation: heroBeam 2700ms linear 700ms both;
 }
 
 /* Right beam: base delay + 80ms stagger */
 .hero-beam--r.hero-beam--play {
-  animation-delay: var(--motion-beam-delay-r);
+  animation-delay: 780ms; /* var(--enishi-pause-sacred) + var(--enishi-pause-stagger) */
 }
 
 @keyframes heroBeam {
   0%    { stroke-dashoffset: 1;    opacity: 0; }
   7.4%  { stroke-dashoffset: 1;    opacity: 0;    animation-timing-function: ease-out; }
-  14.8% { stroke-dashoffset: 0.98; opacity: 0.22; animation-timing-function: var(--ease-beam-entry); }
-  44.4% { stroke-dashoffset: 0.50; opacity: 0.78; animation-timing-function: var(--ease-beam-draw); }
+  14.8% { stroke-dashoffset: 0.98; opacity: 0.22; animation-timing-function: var(--enishi-easing-awaken); }
+  44.4% { stroke-dashoffset: 0.50; opacity: 0.78; animation-timing-function: var(--enishi-easing-flow); }
   62.9% { stroke-dashoffset: 0.24; opacity: 1.00; animation-timing-function: linear; }
   74.0% { stroke-dashoffset: 0;    opacity: 0.85; animation-timing-function: ease-in; }
   100%  { stroke-dashoffset: 0;    opacity: 0; }
@@ -801,7 +804,7 @@ ul, ol {
 }
 
 .hero-bloom--play {
-  animation: heroBloom var(--motion-bloom-duration) linear var(--motion-bloom-delay) both;
+  animation: heroBloom 2700ms linear 700ms both;
 }
 
 @keyframes heroBloom {

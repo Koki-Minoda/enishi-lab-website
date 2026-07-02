@@ -777,33 +777,45 @@ ul, ol {
 
 /* Animation trigger — added in JS when playing */
 .hero-beam--play {
-  animation: heroBm 3s linear forwards;
+  animation: heroBeam var(--motion-beam-duration) linear var(--motion-beam-delay-base) both;
 }
 
-/* Right beam gets a tiny delay so both feel natural crossing */
+/* Right beam: base delay + 80ms stagger */
 .hero-beam--r.hero-beam--play {
-  animation-delay: 60ms;
+  animation-delay: var(--motion-beam-delay-r);
 }
 
-@keyframes heroBm {
-  /* 0–400 ms: silence */
-  0%   { stroke-dashoffset: 1; opacity: 0; }
-  /* 400 ms: still hidden */
-  13%  { stroke-dashoffset: 1; opacity: 0;    animation-timing-function: ease-out; }
-  /* 700 ms: ribbon appears at its entry edge */
-  23%  { stroke-dashoffset: 0.98; opacity: 0.75; animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1); }
-  /* 1900 ms: approaching centre crossing — drawing decelerates */
-  63%  { stroke-dashoffset: 0.22; opacity: 0.85; }
-  /* 2200 ms: crossing peak brightness */
-  73%  { stroke-dashoffset: 0.08; opacity: 1;    animation-timing-function: linear; }
-  /* 2600 ms: fully drawn, starts fading */
-  87%  { stroke-dashoffset: 0;    opacity: 0.85; animation-timing-function: ease-in; }
-  /* 3000 ms: ribbons vanish */
-  100% { stroke-dashoffset: 0;    opacity: 0; }
+@keyframes heroBeam {
+  0%    { stroke-dashoffset: 1;    opacity: 0; }
+  7.4%  { stroke-dashoffset: 1;    opacity: 0;    animation-timing-function: ease-out; }
+  14.8% { stroke-dashoffset: 0.98; opacity: 0.22; animation-timing-function: var(--ease-beam-entry); }
+  44.4% { stroke-dashoffset: 0.50; opacity: 0.78; animation-timing-function: var(--ease-beam-draw); }
+  62.9% { stroke-dashoffset: 0.24; opacity: 1.00; animation-timing-function: linear; }
+  74.0% { stroke-dashoffset: 0;    opacity: 0.85; animation-timing-function: ease-in; }
+  100%  { stroke-dashoffset: 0;    opacity: 0; }
+}
+
+/* ── Crossing bloom ── */
+.hero-bloom {
+  opacity: 0;
+}
+
+.hero-bloom--play {
+  animation: heroBloom var(--motion-bloom-duration) linear var(--motion-bloom-delay) both;
+}
+
+@keyframes heroBloom {
+  0%   { opacity: 0; }
+  59%  { opacity: 0; }
+  63%  { opacity: 1; }
+  67%  { opacity: 0.6; }
+  80%  { opacity: 0; }
+  100% { opacity: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .hero-beam--play { animation: none; }
+  .hero-beam--play  { animation: none; }
+  .hero-bloom--play { animation: none; }
 }
 
 /* ─── Visually hidden (Accessibility) ──────────────────────────── */

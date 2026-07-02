@@ -141,38 +141,46 @@ export function Hero({
               </filter>
             </defs>
 
-            {/* ── Left ribbon — 4 layers ── */}
-            <path d={L_PATH} fill="none" stroke="#00D1C1"
-              strokeWidth="60" strokeLinecap="round" strokeOpacity="0.08"
+            {/* ── Left ribbon — 4 layers (Spec §④⑩⑫) ── */}
+            {/* L1 Outer Glow: width=52 opacity=0.10 */}
+            <path d={L_PATH} fill="none" stroke="#00BDB2"
+              strokeWidth="52" strokeLinecap="round" strokeOpacity="0.10"
               pathLength="1" filter="url(#hfAura)" className={beamCls("l")} />
-            <path d={L_PATH} fill="none" stroke="#00D1C1"
-              strokeWidth="28" strokeLinecap="round" strokeOpacity="0.20"
+            {/* L2 Mid Glow: width=24 opacity=0.25 */}
+            <path d={L_PATH} fill="none" stroke="#00C8B8"
+              strokeWidth="24" strokeLinecap="round" strokeOpacity="0.25"
               pathLength="1" filter="url(#hfMid)" className={beamCls("l")} />
+            {/* L3 Core: gradient width=11 */}
             <path d={L_PATH} fill="none" stroke="url(#hgLeft)"
-              strokeWidth="9" strokeLinecap="round"
+              strokeWidth="11" strokeLinecap="round"
               pathLength="1" filter="url(#hfCore)" className={beamCls("l")} />
-            <path d={L_PATH} fill="none" stroke="#E0F8FF"
-              strokeWidth="2.5" strokeLinecap="round" strokeOpacity="0.65"
+            {/* L4 Specular Highlight: rgba white 0.42 width=3 */}
+            <path d={L_PATH} fill="none" stroke="rgba(255, 255, 255, 0.42)"
+              strokeWidth="3" strokeLinecap="round"
               pathLength="1" className={beamCls("l")} />
 
-            {/* ── Right ribbon — 4 layers (visual asymmetry: ~8% lighter) ── */}
-            <path d={R_PATH} fill="none" stroke="#2563FF"
-              strokeWidth="56" strokeLinecap="round" strokeOpacity="0.07"
+            {/* ── Right ribbon — 4 layers (Visual Asymmetry: Spec §⑫) ── */}
+            {/* R1 Outer Glow: width=48 opacity=0.09 (Left=52/0.10) */}
+            <path d={R_PATH} fill="none" stroke="#1952D9"
+              strokeWidth="48" strokeLinecap="round" strokeOpacity="0.09"
               pathLength="1" filter="url(#hfAura)" className={beamCls("r")} />
-            <path d={R_PATH} fill="none" stroke="#2563FF"
-              strokeWidth="26" strokeLinecap="round" strokeOpacity="0.17"
+            {/* R2 Mid Glow: width=24 opacity=0.25 (same as Left) */}
+            <path d={R_PATH} fill="none" stroke="#2B6EFF"
+              strokeWidth="24" strokeLinecap="round" strokeOpacity="0.25"
               pathLength="1" filter="url(#hfMid)" className={beamCls("r")} />
+            {/* R3 Core: gradient width=10 (Left=11) */}
             <path d={R_PATH} fill="none" stroke="url(#hgRight)"
-              strokeWidth="8" strokeLinecap="round"
+              strokeWidth="10" strokeLinecap="round"
               pathLength="1" filter="url(#hfCore)" className={beamCls("r")} />
-            <path d={R_PATH} fill="none" stroke="#E0F0FF"
-              strokeWidth="2" strokeLinecap="round" strokeOpacity="0.58"
+            {/* R4 Specular Highlight: rgba white 0.38 width=3 (Left=0.42) */}
+            <path d={R_PATH} fill="none" stroke="rgba(255, 255, 255, 0.38)"
+              strokeWidth="3" strokeLinecap="round"
               pathLength="1" className={beamCls("r")} />
 
-            {/* ── Crossing bloom at (520, 300) ── */}
+            {/* ── Crossing bloom at (520, 300) r=60 (Spec §⑤ bloom) ── */}
             <circle
-              cx="520" cy="300" r="28"
-              fill="url(#bloomGrad)" filter="url(#hfBloom)"
+              cx="520" cy="300" r="60"
+              fill="url(#bloomGrad)"
               className={`hero-bloom${playing ? " hero-bloom--play" : ""}`}
             />
           </svg>

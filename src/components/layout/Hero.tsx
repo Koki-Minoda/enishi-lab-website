@@ -55,13 +55,12 @@ export function Hero({
     setPlaying(true);
 
     const t: ReturnType<typeof setTimeout>[] = [
-      // SVG animation is 3 s; remove from DOM 600 ms after it ends (already transparent)
+      // SVG animation total: 700ms delay + 2700ms = 3400ms; remove from DOM 200ms after
       setTimeout(() => setPlaying(false), 3600),
-      // Content reveal after the 300 ms void following the ribbons
-      setTimeout(() => setPhase(1), 3300), // アイコン
-      setTimeout(() => setPhase(2), 3700), // ロゴ
-      setTimeout(() => setPhase(3), 3950), // tagline + subtext
-      setTimeout(() => setPhase(4), 4200), // CTA
+      setTimeout(() => setPhase(1), 4100), // アイコン — 700ms after beams clear
+      setTimeout(() => setPhase(2), 4600), // ロゴ
+      setTimeout(() => setPhase(3), 5000), // tagline + subtext
+      setTimeout(() => setPhase(4), 5500), // CTA
     ];
     return () => t.forEach(clearTimeout);
   }, []);

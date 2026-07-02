@@ -148,58 +148,39 @@ export function Hero({
               </filter>
             </defs>
 
-            {/* ── Left ribbon ── */}
+            {/* ── Left ribbon — 4 layers ── */}
+            <path d={L_PATH} fill="none" stroke="#00D1C1"
+              strokeWidth="60" strokeLinecap="round" strokeOpacity="0.08"
+              pathLength="1" filter="url(#hfAura)" className={beamCls("l")} />
+            <path d={L_PATH} fill="none" stroke="#00D1C1"
+              strokeWidth="28" strokeLinecap="round" strokeOpacity="0.20"
+              pathLength="1" filter="url(#hfMid)" className={beamCls("l")} />
+            <path d={L_PATH} fill="none" stroke="url(#hgLeft)"
+              strokeWidth="9" strokeLinecap="round"
+              pathLength="1" filter="url(#hfCore)" className={beamCls("l")} />
+            <path d={L_PATH} fill="none" stroke="#E0F8FF"
+              strokeWidth="2.5" strokeLinecap="round" strokeOpacity="0.65"
+              pathLength="1" className={beamCls("l")} />
 
-            {/* outer glow: wide + blurry */}
-            <path
-              d={L_PATH}
-              fill="none"
-              stroke="#00D1C1"
-              strokeWidth="44"
-              strokeLinecap="round"
-              strokeOpacity="0.13"
-              pathLength="1"
-              filter="url(#hfO)"
-              className={beamCls("l")}
-            />
+            {/* ── Right ribbon — 4 layers (visual asymmetry: ~8% lighter) ── */}
+            <path d={R_PATH} fill="none" stroke="#2563FF"
+              strokeWidth="56" strokeLinecap="round" strokeOpacity="0.07"
+              pathLength="1" filter="url(#hfAura)" className={beamCls("r")} />
+            <path d={R_PATH} fill="none" stroke="#2563FF"
+              strokeWidth="26" strokeLinecap="round" strokeOpacity="0.17"
+              pathLength="1" filter="url(#hfMid)" className={beamCls("r")} />
+            <path d={R_PATH} fill="none" stroke="url(#hgRight)"
+              strokeWidth="8" strokeLinecap="round"
+              pathLength="1" filter="url(#hfCore)" className={beamCls("r")} />
+            <path d={R_PATH} fill="none" stroke="#E0F0FF"
+              strokeWidth="2" strokeLinecap="round" strokeOpacity="0.58"
+              pathLength="1" className={beamCls("r")} />
 
-            {/* core: gradient with soft bloom */}
-            <path
-              d={L_PATH}
-              fill="none"
-              stroke="url(#hgL)"
-              strokeWidth="12"
-              strokeLinecap="round"
-              pathLength="1"
-              filter="url(#hfC)"
-              className={beamCls("l")}
-            />
-
-            {/* ── Right ribbon ── */}
-
-            {/* outer glow */}
-            <path
-              d={R_PATH}
-              fill="none"
-              stroke="#2563FF"
-              strokeWidth="44"
-              strokeLinecap="round"
-              strokeOpacity="0.13"
-              pathLength="1"
-              filter="url(#hfO)"
-              className={beamCls("r")}
-            />
-
-            {/* core */}
-            <path
-              d={R_PATH}
-              fill="none"
-              stroke="url(#hgR)"
-              strokeWidth="12"
-              strokeLinecap="round"
-              pathLength="1"
-              filter="url(#hfC)"
-              className={beamCls("r")}
+            {/* ── Crossing bloom at (520, 300) ── */}
+            <circle
+              cx="520" cy="300" r="28"
+              fill="url(#bloomGrad)" filter="url(#hfBloom)"
+              className={`hero-bloom${playing ? " hero-bloom--play" : ""}`}
             />
           </svg>
         </div>

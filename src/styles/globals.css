@@ -673,28 +673,14 @@ ul, ol {
   background-color: var(--color-bg);
 }
 
-/* Ambient centre glow — always visible */
-.hero__aura {
+/* GSAP Canvas — fills hero, draws dark overlay + ∞ animation */
+.hero__canvas {
   position: absolute;
   inset: 0;
-  background: radial-gradient(
-    circle at 50% 45%,
-    rgba(0, 209, 193, 0.08) 0%,
-    rgba(0, 123, 255, 0.04) 35%,
-    transparent 70%
-  );
+  width: 100%;
+  height: 100%;
   pointer-events: none;
-}
-
-/* SVG motion stage — light ribbons */
-.hero__motion {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  pointer-events: none;
-  overflow: hidden;
+  z-index: 0;
 }
 
 .hero__content {
@@ -749,7 +735,7 @@ ul, ol {
   flex-wrap: wrap;
 }
 
-/* Skip button */
+/* Skip button — light text on dark canvas background */
 .hero__skip {
   position: absolute;
   bottom: var(--space-8);
@@ -757,68 +743,21 @@ ul, ol {
   z-index: 2;
   padding: var(--space-2) var(--space-4);
   font-size: var(--font-size-sm);
-  color: var(--color-text-secondary);
-  background: transparent;
-  border: 1px solid var(--color-border-subtle);
+  color: rgba(200, 215, 240, 0.70);
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(180, 200, 255, 0.25);
   border-radius: var(--radius-full);
   cursor: pointer;
-  transition: color var(--motion-fast) var(--ease-default),
-              border-color var(--motion-fast) var(--ease-default);
+  backdrop-filter: blur(4px);
+  transition: color 0.2s ease, border-color 0.2s ease, background 0.2s ease;
 }
 .hero__skip:hover {
-  color: var(--color-text-primary);
-  border-color: var(--color-border);
+  color: rgba(220, 235, 255, 1);
+  border-color: rgba(180, 200, 255, 0.55);
+  background: rgba(255, 255, 255, 0.10);
 }
 
-/* ── Light ribbon beam base state ── */
-.hero-beam {
-  stroke-dasharray: 1;
-  stroke-dashoffset: 1;
-  opacity: 0;
-}
-
-/* Animation trigger — added in JS when playing */
-.hero-beam--play {
-  animation: heroBeam 2700ms linear 700ms both;
-}
-
-/* Right beam: base delay + 80ms stagger */
-.hero-beam--r.hero-beam--play {
-  animation-delay: 780ms; /* var(--enishi-pause-sacred) + var(--enishi-pause-stagger) */
-}
-
-@keyframes heroBeam {
-  0%    { stroke-dashoffset: 1;    opacity: 0; }
-  7.4%  { stroke-dashoffset: 1;    opacity: 0;    animation-timing-function: ease-out; }
-  14.8% { stroke-dashoffset: 0.98; opacity: 0.22; animation-timing-function: var(--enishi-easing-awaken); }
-  44.4% { stroke-dashoffset: 0.50; opacity: 0.78; animation-timing-function: var(--enishi-easing-flow); }
-  62.9% { stroke-dashoffset: 0.24; opacity: 1.00; animation-timing-function: linear; }
-  74.0% { stroke-dashoffset: 0;    opacity: 0.85; animation-timing-function: ease-in; }
-  100%  { stroke-dashoffset: 0;    opacity: 0; }
-}
-
-/* ── Crossing bloom ── */
-.hero-bloom {
-  opacity: 0;
-}
-
-.hero-bloom--play {
-  animation: heroBloom 2700ms linear 700ms both;
-}
-
-@keyframes heroBloom {
-  0%   { opacity: 0; }
-  59%  { opacity: 0; }
-  63%  { opacity: 1; }
-  67%  { opacity: 0.6; }
-  80%  { opacity: 0; }
-  100% { opacity: 0; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .hero-beam--play  { animation: none; }
-  .hero-bloom--play { animation: none; }
-}
+/* (SVG beam/bloom CSS removed — replaced by GSAP Canvas implementation) */
 
 /* ─── Visually hidden (Accessibility) ──────────────────────────── */
 .sr-only {

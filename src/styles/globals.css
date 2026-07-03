@@ -673,14 +673,15 @@ ul, ol {
   background-color: var(--color-bg);
 }
 
-/* GSAP Canvas — fills hero, draws dark overlay + ∞ animation */
+/* GSAP Canvas — on top of DOM content so glow can mask white-box transition.
+   pointer-events:none lets CTA buttons remain clickable beneath. */
 .hero__canvas {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   pointer-events: none;
-  z-index: 0;
+  z-index: 2;
 }
 
 .hero__content {
@@ -735,12 +736,12 @@ ul, ol {
   flex-wrap: wrap;
 }
 
-/* Skip button — light text on dark canvas background */
+/* Skip button — must sit above canvas (z-index:2) */
 .hero__skip {
   position: absolute;
   bottom: var(--space-8);
   right: var(--space-8);
-  z-index: 2;
+  z-index: 3;
   padding: var(--space-2) var(--space-4);
   font-size: var(--font-size-sm);
   color: rgba(200, 215, 240, 0.70);

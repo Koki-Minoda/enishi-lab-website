@@ -17,7 +17,7 @@ const SHOTS = [
   { ms: 5800, name: "05_outer_arcs",     desc: "Outer logo arcs appearing" },
   { ms: 7000, name: "06_logo_forming",   desc: "Logo image on canvas" },
   { ms: 8000, name: "07_bg_fade",        desc: "Background fading to white" },
-  { ms: 9500, name: "08_hero_complete",  desc: "Full hero content" },
+  { ms: 11500, name: "08_hero_complete", desc: "Full hero content" },
 ];
 
 const VIEWPORTS = [

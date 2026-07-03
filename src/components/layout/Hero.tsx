@@ -5,7 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import gsap from "gsap";
 
-// Lemniscate (∞ path): x = cx + rx·sin(t), y = cy + (ry/2)·sin(2t)
+// Lemniscate (∞) parametric equation
 function lemPos(t: number, cx: number, cy: number, rx: number, ry: number) {
   return {
     x: cx + rx * Math.sin(t),
@@ -15,15 +15,13 @@ function lemPos(t: number, cx: number, cy: number, rx: number, ry: number) {
 
 type Phase = 0 | 1 | 2 | 3 | 4;
 
-interface HeroProps {
-  tagline?: string;
-  subtext?: string;
-}
-
 export function Hero({
   tagline = "テクノロジーで、人間らしさを守る。",
   subtext = "家族の縁を、暮らしの記憶を、大切な人との物語を。\nENISHI-LABは、人が人らしくある時間を取り戻すためのプロダクトを作ります。",
-}: HeroProps) {
+}: {
+  tagline?: string;
+  subtext?: string;
+}) {
   const canvasRef    = useRef<HTMLCanvasElement>(null);
   const tlRef        = useRef<gsap.core.Timeline | null>(null);
   const rafRef       = useRef<number>(0);
@@ -69,57 +67,98 @@ export function Hero({
     resize();
     window.addEventListener("resize", resize);
 
+    // ── Shared canvas state ────────────────────────────────────────────
     const st = {
-      orbAlpha:  0,            // orb + trail opacity
-      t:         Math.PI / 2, // starts at right endpoint of ∞
-      conv:      0,            // 0 = on path, 1 = converged to center
-      arcAlpha:  0,            // outer logo arcs
-      bgAlpha:   1,            // 1 = dark overlay, 0 = transparent
+      bgAlpha:   1,   // dark overlay: 1=dark, 0=transparent
+      glowAlpha: 0,   // center merge glow
     };
 
-    const SEGS    = 260;
-    const bright1 = new Float32Array(SEGS); // blue orb trail
-    const bright2 = new Float32Array(SEGS); // teal orb trail
-    let prevT = Math.PI / 2;
+    // ── Orb A (blue) — right endpoint of ∞ ───────────────────────────
+    const stA = {
+      alpha:          0,
+      t:              Math.PI / 2,     // right endpoint: sin(π/2)=1 → x=cx+rx
+      phase:          "inf" as "inf" | "arc" | "center",
+      arcProgress:    0,               // 0→1: upper semicircle (right→top→left)
+      centerProgress: 0,               // 0→1: from arc end to center
+    };
 
-    const tl = gsap.timeline({ paused: false });
+    // ── Orb B (teal) — left endpoint of ∞, 0.3s delayed ─────────────
+    const stB = {
+      alpha:          0,
+      t:              3 * Math.PI / 2, // left endpoint: sin(3π/2)=-1 → x=cx-rx
+      phase:          "inf" as "inf" | "arc" | "center",
+      arcProgress:    0,               // 0→1: lower semicircle (left→bottom→right)
+      centerProgress: 0,
+    };
+
+    // ∞ trail grids (one entry per angular segment)
+    const SEGS   = 260;
+    const trailA = new Float32Array(SEGS);
+    const trailB = new Float32Array(SEGS);
+    let prevTA = Math.PI / 2;
+    let prevTB = 3 * Math.PI / 2;
+
+    // Outer arc trail grids
+    const ARC_SEGS   = 180;
+    const arcTrailA  = new Float32Array(ARC_SEGS);
+    const arcTrailB  = new Float32Array(ARC_SEGS);
+    let prevArcA = 0;
+    let prevArcB = 0;
+
+    // ── GSAP Timeline ─────────────────────────────────────────────────
+    const tl = gsap.timeline();
     tlRef.current = tl;
 
-    // 0.0 – 0.5s   dark bg, ambient glow only (nothing moves)
+    // Phase 1 – 0.0-0.5s: silence
 
-    // 0.5 – 1.5s   orbs materialise at ∞ left/right endpoints
-    tl.to(st, { orbAlpha: 1, duration: 1.0, ease: "power2.out" }, 0.5);
+    // Phase 2 – 0.5-1.5s: both orbs materialise at endpoints
+    tl.to(stA, { alpha: 1, duration: 1.0, ease: "power2.out" }, 0.5);
+    tl.to(stB, { alpha: 1, duration: 1.0, ease: "power2.out" }, 0.5);
 
-    // 1.5 – 3.5s   slow ∞ trace – short trail, 2 laps
-    tl.to(st, { t: Math.PI * 4.5, duration: 2.0, ease: "none" }, 1.5);
+    // Phase 3-4 – slow ∞, 3 loops each (A: 1.5-4.5s, B: 1.8-4.8s)
+    tl.to(stA, { t: Math.PI / 2     + 6 * Math.PI, duration: 3.0, ease: "none" }, 1.5);
+    tl.to(stB, { t: 3 * Math.PI / 2 + 6 * Math.PI, duration: 3.0, ease: "none" }, 1.8);
 
-    // 3.5 – 5.0s   accelerate – ∞ clearly fills
-    tl.to(st, { t: Math.PI * 20, duration: 1.5, ease: "power2.inOut" }, 3.5);
+    // Phase 5 – fast ∞, 3 more loops (A: 4.5-6.0s, B: 4.8-6.3s)
+    tl.to(stA, { t: Math.PI / 2     + 12 * Math.PI, duration: 1.5, ease: "power2.inOut" }, 4.5);
+    tl.to(stB, { t: 3 * Math.PI / 2 + 12 * Math.PI, duration: 1.5, ease: "power2.inOut" }, 4.8);
 
-    // 5.0 – 5.7s   decelerate, outer logo arcs appear, begin converge
-    tl.to(st, { t: Math.PI * 24, arcAlpha: 1, conv: 0.55, duration: 0.7, ease: "power2.out" }, 5.0);
+    // Phase 6 – outer arc drawing (A: 6.0-7.5s, B: 6.3-7.8s)
+    tl.call(() => { stA.phase = "arc"; }, [], 6.0);
+    tl.call(() => { stB.phase = "arc"; }, [], 6.3);
+    tl.to(stA, { arcProgress: 1, duration: 1.5, ease: "power1.inOut" }, 6.0);
+    tl.to(stB, { arcProgress: 1, duration: 1.5, ease: "power1.inOut" }, 6.3);
 
-    // 5.7 – 6.4s   full convergence
-    tl.to(st, { conv: 1, duration: 0.7, ease: "power3.inOut" }, 5.7);
+    // Phase 7 – converge to center (A: 7.5-8.1s, B: 7.8-8.4s)
+    tl.call(() => { stA.phase = "center"; }, [], 7.5);
+    tl.call(() => { stB.phase = "center"; }, [], 7.8);
+    tl.to(stA, { centerProgress: 1, duration: 0.6, ease: "power2.inOut" }, 7.5);
+    tl.to(stB, { centerProgress: 1, duration: 0.6, ease: "power2.inOut" }, 7.8);
 
-    // 6.4 – 7.4s   background fades black → white
-    tl.to(st, { bgAlpha: 0, duration: 1.0, ease: "power1.inOut" }, 6.4);
+    // Phase 8 – merge glow: builds 8.4-8.8s, fades 8.8-9.8s
+    tl.to(st, { glowAlpha: 1, duration: 0.4, ease: "power2.out" }, 8.4);
+    tl.to(st, { glowAlpha: 0, duration: 1.0, ease: "power1.in"  }, 8.8);
 
-    // 7.4s  stop RAF + clear canvas, hand off to DOM
+    // Phase 9 – background fades dark→white (9.0-10.0s)
+    tl.to(st, { bgAlpha: 0, duration: 1.0, ease: "power1.inOut" }, 9.0);
+
+    // DOM phase 1 fires at 9.3s — canvas glow (on top, z-index:2) masks white-box transition
+    tl.call(() => { if (liveRef.current) setPhase(1); }, [], 9.3);
+
+    // Stop RAF + clear canvas at 10.0s
     tl.call(() => {
       rafActiveRef.current = false;
       cancelAnimationFrame(rafRef.current);
       const c = canvasRef.current;
       if (c) c.getContext("2d")?.clearRect(0, 0, c.width, c.height);
-    }, [], 7.4);
+    }, [], 10.0);
 
-    // DOM content phases
-    tl.call(() => { if (liveRef.current) setPhase(1); }, [], 7.4);
-    tl.call(() => { if (liveRef.current) setPhase(2); }, [], 7.8);
-    tl.call(() => { if (liveRef.current) setPhase(3); }, [], 8.1);
-    tl.call(() => { if (liveRef.current) setPhase(4); }, [], 8.5);
+    // Remaining DOM phases
+    tl.call(() => { if (liveRef.current) setPhase(2); }, [], 10.0);
+    tl.call(() => { if (liveRef.current) setPhase(3); }, [], 10.3);
+    tl.call(() => { if (liveRef.current) setPhase(4); }, [], 10.7);
 
-    // ── Draw loop ──────────────────────────────────────────────────
+    // ── Draw loop ──────────────────────────────────────────────────────
     function draw() {
       const W = cv!.offsetWidth;
       const H = cv!.offsetHeight;
@@ -130,58 +169,86 @@ export function Hero({
 
       const cx = W / 2;
       const cy = H * 0.40;
+      const rx = Math.min(W * 0.15, 120);
+      const ry = rx * 0.85;   // slightly circular loops to match logo rings
+      const R  = rx;           // outer ring radius = ∞ half-width (seamless exit)
+      const lw = Math.max(2.5, R * 0.10);  // outer arc stroke weight
 
-      // ∞ path proportions – near-circular loops to match logo rings
-      const rx = Math.min(W * 0.16, 130);
-      const ry = rx * 0.90;   // slightly circular loops to match logo rings
+      // ── Orb positions ──
+      function orbPos(s: typeof stA, isA: boolean): { x: number; y: number } {
+        if (s.phase === "inf") {
+          return lemPos(s.t, cx, cy, rx, ry);
+        }
+        if (s.phase === "arc") {
+          const p = s.arcProgress;
+          if (isA) {
+            // Upper arc: right (angle=0) → top (angle=-π/2) → left (angle=-π)
+            const angle = -Math.PI * p;
+            return { x: cx + R * Math.cos(angle), y: cy + R * Math.sin(angle) };
+          } else {
+            // Lower arc: left (angle=π) → bottom (angle=π/2) → right (angle=0)
+            // In canvas coords sin is positive downward, so π*(1-p) traces through bottom
+            const angle = Math.PI * (1 - p);
+            return { x: cx + R * Math.cos(angle), y: cy + R * Math.sin(angle) };
+          }
+        }
+        // Center phase: straight line to center
+        const arcEnd = isA ? { x: cx - R, y: cy } : { x: cx + R, y: cy };
+        const cp = s.centerProgress;
+        return {
+          x: arcEnd.x + (cx - arcEnd.x) * cp,
+          y: arcEnd.y + (cy - arcEnd.y) * cp,
+        };
+      }
 
-      const conv = st.conv;
+      const pA = orbPos(stA, true);
+      const pB = orbPos(stB, false);
 
-      // Orb positions
-      const raw1 = lemPos(st.t, cx, cy, rx, ry);
-      const raw2 = lemPos(st.t + Math.PI, cx, cy, rx, ry);
-      const p1 = { x: raw1.x + (cx - raw1.x) * conv, y: raw1.y + (cy - raw1.y) * conv };
-      const p2 = { x: raw2.x + (cx - raw2.x) * conv, y: raw2.y + (cy - raw2.y) * conv };
-
-      // ── Spatial brightness (afterimage ∞ trail) ──
-      const deltaT = st.t - prevT;
-      if (conv < 0.95 && Math.abs(deltaT) > 1e-4) {
-        const steps = Math.max(1, Math.ceil(Math.abs(deltaT) / (2 * Math.PI / SEGS) * 3));
+      // ── ∞ trail accumulation ──
+      function depositInf(trail: Float32Array, t: number, prevT: number) {
+        const dt = t - prevT;
+        if (Math.abs(dt) < 1e-5) return;
+        const steps = Math.max(1, Math.ceil(Math.abs(dt) / (2 * Math.PI / SEGS) * 4));
         for (let s = 0; s <= steps; s++) {
-          const ti = prevT + deltaT * (s / steps);
-          const n1 = ((ti           % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
-          const n2 = ((ti + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI);
-          const i1 = Math.floor((n1 / (2 * Math.PI)) * SEGS) % SEGS;
-          const i2 = Math.floor((n2 / (2 * Math.PI)) * SEGS) % SEGS;
-          bright1[i1] = Math.min(1, bright1[i1] + 0.55);
-          bright2[i2] = Math.min(1, bright2[i2] + 0.55);
+          const ti  = prevT + dt * (s / steps);
+          const n   = ((ti % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+          const idx = Math.floor((n / (2 * Math.PI)) * SEGS) % SEGS;
+          trail[idx] = Math.min(1, trail[idx] + 0.55);
         }
       }
-      prevT = st.t;
+      if (stA.phase === "inf") { depositInf(trailA, stA.t, prevTA); prevTA = stA.t; }
+      if (stB.phase === "inf") { depositInf(trailB, stB.t, prevTB); prevTB = stB.t; }
 
-      // Adaptive decay: slow during build-up so ∞ fills visibly,
-      // faster during acceleration, persistent during logo phase
-      const decay = st.t < Math.PI * 4.5
-        ? 0.986   // slow phase — trail lasts ~4s at 60fps
-        : st.t < Math.PI * 20
-          ? 0.930 // fast phase — old trail fades while new fills
-          : 0.970; // logo phase — keep glow visible
-      for (let i = 0; i < SEGS; i++) {
-        bright1[i] *= decay;
-        bright2[i] *= decay;
+      // ── Outer arc accumulation ──
+      function depositArc(trail: Float32Array, prog: number, prev: number) {
+        const delta = prog - prev;
+        if (delta < 1e-5) return;
+        const s0 = Math.max(0, Math.floor(prev * ARC_SEGS) - 1);
+        const s1 = Math.min(ARC_SEGS - 1, Math.ceil(prog * ARC_SEGS));
+        for (let i = s0; i <= s1; i++) trail[i] = Math.min(1, trail[i] + 0.8);
       }
+      if (stA.phase === "arc") { depositArc(arcTrailA, stA.arcProgress, prevArcA); prevArcA = stA.arcProgress; }
+      if (stB.phase === "arc") { depositArc(arcTrailB, stB.arcProgress, prevArcB); prevArcB = stB.arcProgress; }
+
+      // ── Decay ──
+      // ∞ trail: slow during build-up, faster during acceleration, persistent after
+      const isSlowPhase = stA.t < Math.PI / 2 + 6 * Math.PI;
+      const infDecay = isSlowPhase ? 0.985 : stA.phase === "inf" ? 0.930 : 0.990;
+      for (let i = 0; i < SEGS;     i++) { trailA[i]    *= infDecay; trailB[i]    *= infDecay; }
+      for (let i = 0; i < ARC_SEGS; i++) { arcTrailA[i] *= 0.996;   arcTrailB[i] *= 0.996; }
 
       // ── Render ──
       ctx!.clearRect(0, 0, W, H);
 
-      // Dark background
+      // Dark overlay (fades to transparent over course of animation)
       if (st.bgAlpha > 0.002) {
         ctx!.fillStyle = `rgba(3, 5, 16, ${st.bgAlpha})`;
         ctx!.fillRect(0, 0, W, H);
       }
 
-      const oa = st.orbAlpha;
-      if (oa < 0.01) {
+      const aA = stA.alpha;
+      const aB = stB.alpha;
+      if (aA < 0.01 && aB < 0.01) {
         if (rafActiveRef.current) rafRef.current = requestAnimationFrame(draw);
         return;
       }
@@ -190,129 +257,105 @@ export function Hero({
       if (st.bgAlpha > 0.02) {
         const pr = Math.min(W, H) * 0.40;
         const pg = ctx!.createRadialGradient(cx, cy, 0, cx, cy, pr);
-        pg.addColorStop(0,   `rgba(25, 45, 95,  ${0.38 * oa * st.bgAlpha})`);
-        pg.addColorStop(0.5, `rgba(10, 18, 48,  ${0.15 * oa * st.bgAlpha})`);
+        pg.addColorStop(0,   `rgba(25, 45, 95, ${0.35 * st.bgAlpha})`);
+        pg.addColorStop(0.5, `rgba(10, 18, 48, ${0.12 * st.bgAlpha})`);
         pg.addColorStop(1,   "rgba(0,0,0,0)");
         ctx!.fillStyle = pg;
         ctx!.fillRect(0, 0, W, H);
       }
 
-      // ── ∞ trail (afterimage) ──
+      // Trail scale: fades with bgAlpha so trails vanish as background whitens
+      const tv = Math.min(1, st.bgAlpha + 0.05);
+
+      // ── ∞ trail ──
       for (let i = 0; i < SEGS; i++) {
-        const b1 = bright1[i] * oa * Math.min(1, st.bgAlpha + 0.05);
-        const b2 = bright2[i] * oa * Math.min(1, st.bgAlpha + 0.05);
-        if (b1 < 0.015 && b2 < 0.015) continue;
-
+        const bA = trailA[i] * aA * tv;
+        const bB = trailB[i] * aB * tv;
+        if (bA < 0.015 && bB < 0.015) continue;
         const segT = (i / SEGS) * 2 * Math.PI;
-        const sp = lemPos(segT, cx, cy, rx, ry);
-        const sx = sp.x + (cx - sp.x) * conv;
-        const sy = sp.y + (cy - sp.y) * conv;
-
-        if (b1 > 0.015) {
-          ctx!.beginPath();
-          ctx!.arc(sx, sy, 11 * b1, 0, Math.PI * 2);
-          ctx!.fillStyle = `rgba(50, 110, 255, ${b1 * 0.11})`;
-          ctx!.fill();
-          ctx!.beginPath();
-          ctx!.arc(sx, sy, Math.max(0.8, 3.5 * b1), 0, Math.PI * 2);
-          ctx!.fillStyle = `rgba(110, 165, 255, ${b1 * 0.90})`;
-          ctx!.fill();
+        const sp   = lemPos(segT, cx, cy, rx, ry);
+        if (bA > 0.015) {
+          ctx!.beginPath(); ctx!.arc(sp.x, sp.y, 11 * bA, 0, Math.PI * 2);
+          ctx!.fillStyle = `rgba(50, 110, 255, ${bA * 0.10})`; ctx!.fill();
+          ctx!.beginPath(); ctx!.arc(sp.x, sp.y, Math.max(0.8, 3.5 * bA), 0, Math.PI * 2);
+          ctx!.fillStyle = `rgba(110, 165, 255, ${bA * 0.88})`; ctx!.fill();
         }
-        if (b2 > 0.015) {
-          ctx!.beginPath();
-          ctx!.arc(sx, sy, 11 * b2, 0, Math.PI * 2);
-          ctx!.fillStyle = `rgba(0, 185, 165, ${b2 * 0.11})`;
-          ctx!.fill();
-          ctx!.beginPath();
-          ctx!.arc(sx, sy, Math.max(0.8, 3.5 * b2), 0, Math.PI * 2);
-          ctx!.fillStyle = `rgba(55, 220, 200, ${b2 * 0.90})`;
-          ctx!.fill();
+        if (bB > 0.015) {
+          ctx!.beginPath(); ctx!.arc(sp.x, sp.y, 11 * bB, 0, Math.PI * 2);
+          ctx!.fillStyle = `rgba(0, 185, 165, ${bB * 0.10})`; ctx!.fill();
+          ctx!.beginPath(); ctx!.arc(sp.x, sp.y, Math.max(0.8, 3.5 * bB), 0, Math.PI * 2);
+          ctx!.fillStyle = `rgba(55, 220, 200, ${bB * 0.88})`; ctx!.fill();
         }
       }
 
-      // ── Outer logo arcs (logo ring, appears at 5.0 – 5.7s) ──
-      // Logo-icon outer ring: 4 arc segments, gaps at ~0°/90°/180°/270°
-      // Each arc ~70° centred at 45°/135°/225°/315° from centre
-      if (st.arcAlpha > 0.005) {
-        const logoS  = Math.min(W * 0.105, 84);   // logo half-extent (radius to outer arc)
-        const R      = logoS;
-        const lw     = Math.max(4, logoS * 0.18);  // stroke width ≈ logo ring thickness
-        const aa     = st.arcAlpha * oa;
-        const GAP    = 0.38;                        // half-gap in radians (~22°)
-
-        ctx!.save();
-        ctx!.lineWidth   = lw;
-        ctx!.lineCap     = "round";
-
-        // Each quadrant arc: centre at 45°/135°/225°/315° (in radians from canvas-right)
-        const quadCentres = [
-          -Math.PI * 0.75,  // top-left   (225° from right = 315° clock)
-          -Math.PI * 0.25,  // top-right  (315° from right = 45°  clock)
-           Math.PI * 0.25,  // bot-right  (45°  from right = 135° clock)
-           Math.PI * 0.75,  // bot-left   (135° from right = 225° clock)
-        ];
-        const colours = [
-          `rgba(0, 210, 182, ${aa})`,    // teal      top-left
-          `rgba(30, 150, 255, ${aa})`,   // mid-blue  top-right
-          `rgba(20, 100, 240, ${aa})`,   // blue      bot-right
-          `rgba(0, 80, 200,  ${aa})`,    // dark-blue bot-left
-        ];
-
-        for (let q = 0; q < 4; q++) {
-          const c  = quadCentres[q];
-          ctx!.strokeStyle = colours[q];
-          ctx!.beginPath();
-          ctx!.arc(cx, cy, R, c - (Math.PI / 4 - GAP), c + (Math.PI / 4 - GAP));
-          ctx!.stroke();
+      // ── Outer arc trails ──
+      for (let i = 0; i < ARC_SEGS; i++) {
+        const bA = arcTrailA[i] * aA * tv;
+        if (bA > 0.015) {
+          const angle = -Math.PI * (i / ARC_SEGS);
+          const ax = cx + R * Math.cos(angle);
+          const ay = cy + R * Math.sin(angle);
+          ctx!.beginPath(); ctx!.arc(ax, ay, lw * 3 * bA, 0, Math.PI * 2);
+          ctx!.fillStyle = `rgba(50, 110, 255, ${bA * 0.10})`; ctx!.fill();
+          ctx!.beginPath(); ctx!.arc(ax, ay, Math.max(1, lw * bA), 0, Math.PI * 2);
+          ctx!.fillStyle = `rgba(110, 165, 255, ${bA * 0.88})`; ctx!.fill();
         }
-        ctx!.restore();
+      }
+      for (let i = 0; i < ARC_SEGS; i++) {
+        const bB = arcTrailB[i] * aB * tv;
+        if (bB > 0.015) {
+          const angle = Math.PI * (1 - i / ARC_SEGS);
+          const bx = cx + R * Math.cos(angle);
+          const by = cy + R * Math.sin(angle);
+          ctx!.beginPath(); ctx!.arc(bx, by, lw * 3 * bB, 0, Math.PI * 2);
+          ctx!.fillStyle = `rgba(0, 185, 165, ${bB * 0.10})`; ctx!.fill();
+          ctx!.beginPath(); ctx!.arc(bx, by, Math.max(1, lw * bB), 0, Math.PI * 2);
+          ctx!.fillStyle = `rgba(55, 220, 200, ${bB * 0.88})`; ctx!.fill();
+        }
       }
 
-      // ── Convergence bloom ──
-      if (conv > 0.01) {
-        const cg  = conv * oa;
-        // inner tight bloom intensifies as convergence completes
-        const innerR = 48 * cg;
-        const ig2 = ctx!.createRadialGradient(cx, cy, 0, cx, cy, innerR);
-        ig2.addColorStop(0,   `rgba(230, 245, 255, ${cg * 0.95})`);
-        ig2.addColorStop(0.4, `rgba(110, 185, 255, ${cg * 0.60})`);
-        ig2.addColorStop(1,   "rgba(0,0,0,0)");
-        ctx!.fillStyle = ig2;
-        ctx!.fillRect(0, 0, W, H);
-        // outer halo
-        const cgr = 110 * cg;
-        const cgg = ctx!.createRadialGradient(cx, cy, 0, cx, cy, cgr);
-        cgg.addColorStop(0,   `rgba(200, 235, 255, ${cg * 0.50})`);
-        cgg.addColorStop(0.4, `rgba(50,  160, 255, ${cg * 0.22})`);
-        cgg.addColorStop(0.7, `rgba(0,   200, 180, ${cg * 0.10})`);
-        cgg.addColorStop(1,   "rgba(0,0,0,0)");
-        ctx!.fillStyle = cgg;
-        ctx!.fillRect(0, 0, W, H);
+      // ── Center merge glow ──
+      if (st.glowAlpha > 0.005) {
+        const gA = st.glowAlpha;
+        // Tight inner bloom
+        const g1 = ctx!.createRadialGradient(cx, cy, 0, cx, cy, 50 * gA + 20);
+        g1.addColorStop(0,   `rgba(240, 250, 255, ${gA * 0.98})`);
+        g1.addColorStop(0.4, `rgba(120, 195, 255, ${gA * 0.60})`);
+        g1.addColorStop(1,   "rgba(0,0,0,0)");
+        ctx!.fillStyle = g1; ctx!.fillRect(0, 0, W, H);
+        // Outer halo
+        const g2 = ctx!.createRadialGradient(cx, cy, 0, cx, cy, 130 * gA + 30);
+        g2.addColorStop(0,   `rgba(200, 235, 255, ${gA * 0.45})`);
+        g2.addColorStop(0.5, `rgba(30,  160, 255, ${gA * 0.18})`);
+        g2.addColorStop(0.8, `rgba(0,   200, 180, ${gA * 0.08})`);
+        g2.addColorStop(1,   "rgba(0,0,0,0)");
+        ctx!.fillStyle = g2; ctx!.fillRect(0, 0, W, H);
       }
 
-      // ── Moving orbs ──
-      function drawOrb(p: { x: number; y: number }, r: number, g: number, b: number) {
+      // ── Orbs ──
+      function drawOrb(p: { x: number; y: number }, alpha: number, r: number, g: number, b: number) {
+        if (alpha < 0.01) return;
         const og = ctx!.createRadialGradient(p.x, p.y, 0, p.x, p.y, 28);
-        og.addColorStop(0, `rgba(${r},${g},${b}, ${oa * 0.22})`);
-        og.addColorStop(1, `rgba(${r},${g},${b}, 0)`);
-        ctx!.beginPath();
-        ctx!.arc(p.x, p.y, 28, 0, Math.PI * 2);
-        ctx!.fillStyle = og;
-        ctx!.fill();
-
+        og.addColorStop(0, `rgba(${r},${g},${b}, ${alpha * 0.20})`);
+        og.addColorStop(1, "rgba(0,0,0,0)");
+        ctx!.beginPath(); ctx!.arc(p.x, p.y, 28, 0, Math.PI * 2);
+        ctx!.fillStyle = og; ctx!.fill();
         const ig = ctx!.createRadialGradient(p.x, p.y, 0, p.x, p.y, 12);
-        ig.addColorStop(0,    `rgba(240, 250, 255, ${oa})`);
-        ig.addColorStop(0.28, `rgba(${r},${g},${b}, ${oa * 0.9})`);
-        ig.addColorStop(0.7,  `rgba(${r},${g},${b}, ${oa * 0.35})`);
-        ig.addColorStop(1,    `rgba(${r},${g},${b}, 0)`);
-        ctx!.beginPath();
-        ctx!.arc(p.x, p.y, 12, 0, Math.PI * 2);
-        ctx!.fillStyle = ig;
-        ctx!.fill();
+        ig.addColorStop(0,    `rgba(240, 250, 255, ${alpha})`);
+        ig.addColorStop(0.28, `rgba(${r},${g},${b}, ${alpha * 0.90})`);
+        ig.addColorStop(0.7,  `rgba(${r},${g},${b}, ${alpha * 0.35})`);
+        ig.addColorStop(1,    "rgba(0,0,0,0)");
+        ctx!.beginPath(); ctx!.arc(p.x, p.y, 12, 0, Math.PI * 2);
+        ctx!.fillStyle = ig; ctx!.fill();
       }
 
-      drawOrb(p1,  70, 130, 255); // Blue
-      drawOrb(p2,   0, 210, 182); // Teal
+      // Orbs fade out as they converge, and are hidden by glow peak
+      const fadeA = stA.phase === "center" ? Math.max(0, 1 - stA.centerProgress * 1.8) : 1;
+      const fadeB = stB.phase === "center" ? Math.max(0, 1 - stB.centerProgress * 1.8) : 1;
+      const gMask = 1 - st.glowAlpha;
+
+      drawOrb(pA, aA * fadeA * gMask,  70, 130, 255);
+      drawOrb(pB, aB * fadeB * gMask,   0, 210, 182);
 
       if (rafActiveRef.current) {
         rafRef.current = requestAnimationFrame(draw);
@@ -359,8 +402,8 @@ export function Hero({
             priority
             style={{
               opacity:   from(1) ? 1 : 0,
-              transform: from(1) ? "scale(1)"  : "scale(0.94)",
-              filter:    from(1) ? "blur(0px)" : "blur(6px)",
+              transform: from(1) ? "scale(1)"   : "scale(0.94)",
+              filter:    from(1) ? "blur(0px)"  : "blur(6px)",
               transition: from(1)
                 ? "opacity 0.7s cubic-bezier(0.22,1,0.36,1), transform 0.7s cubic-bezier(0.22,1,0.36,1), filter 0.7s cubic-bezier(0.22,1,0.36,1)"
                 : "none",

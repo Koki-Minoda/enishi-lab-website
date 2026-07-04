@@ -101,7 +101,6 @@ export default function RootLayout({
                   "@id": "https://enishi-lab.com/#website",
                   url: "https://enishi-lab.com",
                   name: "ENISHI-LAB",
-                  description: "テクノロジーで、人間らしさを守る。",
                   publisher: {
                     "@id": "https://enishi-lab.com/#organization",
                   },

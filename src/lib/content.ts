@@ -7,6 +7,12 @@ const JOURNAL_DIR = path.join(CONTENT_DIR, "journal");
 
 export type ProductStatus = "active" | "planning" | "concept";
 
+const STATUS_LABELS: Record<ProductStatus, string> = {
+  active:   "開発中",
+  planning: "設計・計画中",
+  concept:  "構想中",
+};
+
 export interface Product {
   slug: string;
   name: string;
@@ -22,8 +28,10 @@ export interface Product {
   stage: string;
 }
 
-export interface ProductsData {
-  products: Product[];
+type RawProduct = Omit<Product, "statusLabel"> & { statusLabel?: string };
+
+interface ProductsData {
+  products: RawProduct[];
 }
 
 export interface LiveData {
@@ -67,7 +75,10 @@ export function getProducts(): Product[] {
   const filePath = path.join(CONTENT_DIR, "products.json");
   const raw = fs.readFileSync(filePath, "utf-8");
   const data: ProductsData = JSON.parse(raw);
-  return data.products;
+  return data.products.map((p) => ({
+    ...p,
+    statusLabel: p.statusLabel ?? STATUS_LABELS[p.status],
+  }));
 }
 
 export function getProduct(slug: string): Product | undefined {

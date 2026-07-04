@@ -6,6 +6,8 @@ import "@/styles/globals.css";
 
 const GA_ID = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID;
 
+const BING_VERIFY = process.env.NEXT_PUBLIC_BING_VERIFY;
+
 export const metadata: Metadata = {
   metadataBase: new URL("https://enishi-lab.com"),
   title: {
@@ -42,6 +44,11 @@ export const metadata: Metadata = {
     index: true,
     follow: true,
   },
+  ...(BING_VERIFY && {
+    verification: {
+      other: { "msvalidate.01": BING_VERIFY },
+    },
+  }),
 };
 
 export default function RootLayout({
@@ -53,7 +60,8 @@ export default function RootLayout({
     <html lang="ja" suppressHydrationWarning>
       <head>
         <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-        <link rel="icon" href="/favicon.png" type="image/png" sizes="32x32" />
+        <link rel="icon" href="/favicon.png" type="image/png" sizes="1254x1254" />
+        <link rel="apple-touch-icon" href="/logo-icon.png" />
         <script
           dangerouslySetInnerHTML={{
             __html: `
@@ -64,23 +72,41 @@ export default function RootLayout({
             `,
           }}
         />
-        {/* Schema.org Organization */}
+        {/* Schema.org Organization + WebSite */}
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
             __html: JSON.stringify({
               "@context": "https://schema.org",
-              "@type": "Organization",
-              name: "ENISHI-LAB",
-              url: "https://enishi-lab.com",
-              description:
-                "テクノロジーで人間の縁・記憶・暮らしを豊かにするプロダクトを作る会社。",
-              foundingDate: "2024",
-              address: {
-                "@type": "PostalAddress",
-                addressCountry: "JP",
-              },
-              sameAs: [],
+              "@graph": [
+                {
+                  "@type": "Organization",
+                  "@id": "https://enishi-lab.com/#organization",
+                  name: "ENISHI-LAB",
+                  url: "https://enishi-lab.com",
+                  logo: {
+                    "@type": "ImageObject",
+                    url: "https://enishi-lab.com/logo.png",
+                  },
+                  description:
+                    "テクノロジーで人間の縁・記憶・暮らしを豊かにするプロダクトを作る会社。",
+                  foundingDate: "2024",
+                  address: {
+                    "@type": "PostalAddress",
+                    addressCountry: "JP",
+                  },
+                },
+                {
+                  "@type": "WebSite",
+                  "@id": "https://enishi-lab.com/#website",
+                  url: "https://enishi-lab.com",
+                  name: "ENISHI-LAB",
+                  description: "テクノロジーで、人間らしさを守る。",
+                  publisher: {
+                    "@id": "https://enishi-lab.com/#organization",
+                  },
+                },
+              ],
             }),
           }}
         />

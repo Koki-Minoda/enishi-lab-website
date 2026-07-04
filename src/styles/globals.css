@@ -704,8 +704,8 @@ ul, ol {
 }
 
 .hero__logo-img {
-  width: clamp(80px, 14vw, 140px);
-  height: clamp(80px, 14vw, 140px);
+  width: clamp(110px, 18vw, 190px);
+  height: clamp(110px, 18vw, 190px);
   object-fit: contain;
 }
 

@@ -5,13 +5,31 @@ import Image from "next/image";
 import Link from "next/link";
 import gsap from "gsap";
 
-// Lemniscate (∞) parametric equation
-function lemPos(t: number, cx: number, cy: number, rx: number, ry: number) {
+// ∞ path from favicon.svg — 8 cubic Bezier segments, coords relative to SVG center (32,32)
+// Orb A starts at right endpoint (24,0), traces CCW: up→right-loop→center→left-loop→down→right
+const INF_SEGS: [number,number,number,number,number,number,number,number][] = [
+  [ 24,  0,  24, -6,  20,-10,  13,-10], // right → upper-right
+  [ 13,-10,   6,-10,   0,  0,   0,  0], // upper-right → center
+  [  0,  0,   0,  0,  -6, 10, -13, 10], // center → lower-left
+  [-13, 10, -20, 10, -24,  6, -24,  0], // lower-left → left endpoint
+  [-24,  0, -24, -6, -20,-10, -13,-10], // left → upper-left
+  [-13,-10,  -6,-10,   0,  0,   0,  0], // upper-left → center
+  [  0,  0,   0,  0,   6, 10,  13, 10], // center → lower-right
+  [ 13, 10,  20, 10,  24,  6,  24,  0], // lower-right → right endpoint
+];
+function infPos(progress: number, cx: number, cy: number, scale: number) {
+  const p = ((progress % 1) + 1) % 1;
+  const si = Math.min(7, Math.floor(p * 8));
+  const t = p * 8 - si;
+  const [x0,y0,cx1,cy1,cx2,cy2,x1,y1] = INF_SEGS[si];
+  const mt = 1 - t;
   return {
-    x: cx + rx * Math.sin(t),
-    y: cy + (ry / 2) * Math.sin(2 * t),
+    x: cx + (mt*mt*mt*x0 + 3*mt*mt*t*cx1 + 3*mt*t*t*cx2 + t*t*t*x1) * scale,
+    y: cy + (mt*mt*mt*y0 + 3*mt*mt*t*cy1 + 3*mt*t*t*cy2 + t*t*t*y1) * scale,
   };
 }
+// ∞ endpoint distance in SVG units (right/left tip = ±24 from center)
+const INF_END_SVG = 24;
 
 type Phase = 0 | 1 | 2 | 3 | 4;
 
@@ -69,25 +87,28 @@ export function Hero({
 
     // ── Shared canvas state ────────────────────────────────────────────
     const st = {
-      bgAlpha:   1,   // dark overlay: 1=dark, 0=transparent
-      glowAlpha: 0,   // center merge glow
+      bgAlpha:     1,   // dark overlay: 1=dark, 0=transparent
+      glowAlpha:   0,   // center merge glow
+      canvasAlpha: 1,   // canvas-level fade (trails stay until this drops, independent of bgAlpha)
     };
 
     // ── Orb A (blue) — right endpoint of ∞ ───────────────────────────
     const stA = {
-      alpha:          0,
-      t:              Math.PI / 2,     // right endpoint: sin(π/2)=1 → x=cx+rx
+      alpha:          0,     // 0→1 on appear; controls ∞ trail brightness
+      orbAlpha:       1.0,   // orb-only multiplier; fades after arc phase
+      t:              Math.PI / 2,
       phase:          "inf" as "inf" | "arc" | "center",
-      arcProgress:    0,               // 0→1: upper semicircle (right→top→left)
-      centerProgress: 0,               // 0→1: from arc end to center
+      arcProgress:    0,
+      centerProgress: 0,
     };
 
     // ── Orb B (teal) — left endpoint of ∞, 0.3s delayed ─────────────
     const stB = {
       alpha:          0,
-      t:              3 * Math.PI / 2, // left endpoint: sin(3π/2)=-1 → x=cx-rx
+      orbAlpha:       1.0,
+      t:              3 * Math.PI / 2,
       phase:          "inf" as "inf" | "arc" | "center",
-      arcProgress:    0,               // 0→1: lower semicircle (left→bottom→right)
+      arcProgress:    0,
       centerProgress: 0,
     };
 
@@ -99,7 +120,7 @@ export function Hero({
     let prevTB = 3 * Math.PI / 2;
 
     // Outer arc trail grids
-    const ARC_SEGS   = 180;
+    const ARC_SEGS   = 360;
     const arcTrailA  = new Float32Array(ARC_SEGS);
     const arcTrailB  = new Float32Array(ARC_SEGS);
     let prevArcA = 0;
@@ -111,41 +132,37 @@ export function Hero({
 
     // Phase 1 – 0.0-0.5s: silence
 
-    // Phase 2 – 0.5-1.5s: both orbs materialise at endpoints
-    tl.to(stA, { alpha: 1, duration: 1.0, ease: "power2.out" }, 0.5);
-    tl.to(stB, { alpha: 1, duration: 1.0, ease: "power2.out" }, 0.5);
+    // Phase 2 – orbs materialise (crisp, quick)
+    tl.to(stA, { alpha: 1, duration: 0.5, ease: "power2.out" }, 0.4);
+    tl.to(stB, { alpha: 1, duration: 0.5, ease: "power2.out" }, 0.6);
 
-    // Phase 3-4 – slow ∞, 3 loops each (A: 1.5-4.5s, B: 1.8-4.8s)
-    tl.to(stA, { t: Math.PI / 2     + 6 * Math.PI, duration: 3.0, ease: "none" }, 1.5);
-    tl.to(stB, { t: 3 * Math.PI / 2 + 6 * Math.PI, duration: 3.0, ease: "none" }, 1.8);
+    // Phase 3-5 – ∞ continuous flow: born slowly → accelerates naturally → sweeps fast
+    tl.to(stA, { t: Math.PI / 2     + 12 * Math.PI, duration: 4.3, ease: "power2.in" }, 1.2);
+    tl.to(stB, { t: 3 * Math.PI / 2 + 12 * Math.PI, duration: 4.3, ease: "power2.in" }, 1.5);
 
-    // Phase 5 – fast ∞, 3 more loops (A: 4.5-6.0s, B: 4.8-6.3s)
-    tl.to(stA, { t: Math.PI / 2     + 12 * Math.PI, duration: 1.5, ease: "power2.inOut" }, 4.5);
-    tl.to(stB, { t: 3 * Math.PI / 2 + 12 * Math.PI, duration: 1.5, ease: "power2.inOut" }, 4.8);
+    // Phase 6 – orbit: A sharp brake (power4), B softer (power2) → natural desync
+    tl.call(() => { stA.phase = "arc"; }, [], 5.5);
+    tl.call(() => { stB.phase = "arc"; }, [], 5.8);
+    tl.to(stA, { arcProgress: 1, duration: 2.0, ease: "power4.out" }, 5.5);
+    tl.to(stB, { arcProgress: 1, duration: 2.0, ease: "power2.out" }, 5.8);
 
-    // Phase 6 – outer arc drawing (A: 6.0-7.5s, B: 6.3-7.8s)
-    tl.call(() => { stA.phase = "arc"; }, [], 6.0);
-    tl.call(() => { stB.phase = "arc"; }, [], 6.3);
-    tl.to(stA, { arcProgress: 1, duration: 1.5, ease: "power1.inOut" }, 6.0);
-    tl.to(stB, { arcProgress: 1, duration: 1.5, ease: "power1.inOut" }, 6.3);
+    // Phase 7 – orbs fade cleanly (trails remain)
+    tl.to(stA, { orbAlpha: 0, duration: 0.35, ease: "power2.in" }, 7.5);
+    tl.to(stB, { orbAlpha: 0, duration: 0.35, ease: "power2.in" }, 7.8);
 
-    // Phase 7 – converge to center (A: 7.5-8.1s, B: 7.8-8.4s)
-    tl.call(() => { stA.phase = "center"; }, [], 7.5);
-    tl.call(() => { stB.phase = "center"; }, [], 7.8);
-    tl.to(stA, { centerProgress: 1, duration: 0.6, ease: "power2.inOut" }, 7.5);
-    tl.to(stB, { centerProgress: 1, duration: 0.6, ease: "power2.inOut" }, 7.8);
+    // Phase 8 – 0.3s静止（完成認識）→ 控えめ glow → 遷移
+    tl.to(st, { glowAlpha: 0.20, duration: 0.2, ease: "power2.out" }, 8.45);
+    tl.to(st, { glowAlpha: 0.0,  duration: 0.45, ease: "power1.in" }, 8.65);
 
-    // Phase 8 – merge glow: builds 8.4-8.8s, fades 8.8-9.8s
-    tl.to(st, { glowAlpha: 1, duration: 0.4, ease: "power2.out" }, 8.4);
-    tl.to(st, { glowAlpha: 0, duration: 1.0, ease: "power1.in"  }, 8.8);
+    // Phase 10 – bg: black → grey → white
+    tl.to(st, { bgAlpha: 0.25, duration: 0.7, ease: "power1.in"  }, 8.9);
+    tl.to(st, { bgAlpha: 0,    duration: 0.5, ease: "power1.out" }, 9.6);
 
-    // Phase 9 – background fades dark→white (9.0-10.0s)
-    tl.to(st, { bgAlpha: 0, duration: 1.0, ease: "power1.inOut" }, 9.0);
+    // Phase 11 – logo-icon cross-fade (9.2s)
+    tl.call(() => { if (liveRef.current) setPhase(1); }, [], 9.2);
+    tl.to(st, { canvasAlpha: 0, duration: 0.8, ease: "power1.inOut" }, 9.2);
 
-    // DOM phase 1 fires at 9.3s — canvas glow (on top, z-index:2) masks white-box transition
-    tl.call(() => { if (liveRef.current) setPhase(1); }, [], 9.3);
-
-    // Stop RAF + clear canvas at 10.0s
+    // Stop RAF + clear canvas
     tl.call(() => {
       rafActiveRef.current = false;
       cancelAnimationFrame(rafRef.current);
@@ -153,7 +170,6 @@ export function Hero({
       if (c) c.getContext("2d")?.clearRect(0, 0, c.width, c.height);
     }, [], 10.0);
 
-    // Remaining DOM phases
     tl.call(() => { if (liveRef.current) setPhase(2); }, [], 10.0);
     tl.call(() => { if (liveRef.current) setPhase(3); }, [], 10.3);
     tl.call(() => { if (liveRef.current) setPhase(4); }, [], 10.7);
@@ -169,31 +185,40 @@ export function Hero({
 
       const cx = W / 2;
       const cy = H * 0.40;
-      const rx = Math.min(W * 0.15, 120);
-      const ry = rx * 0.85;   // slightly circular loops to match logo rings
-      const R  = rx;           // outer ring radius = ∞ half-width (seamless exit)
-      const lw = Math.max(2.5, R * 0.10);  // outer arc stroke weight
+      const logoSize = W < 768
+        ? Math.min(230, Math.max(180, W * 0.58))
+        : Math.min(480, Math.max(260, W * 0.40));
+      const R      = logoSize / 2;        // outer ring radius (70px at 1440px)
+      const scale  = logoSize / 64;       // SVG→canvas scale (2.1875 at 1440px)
+      const infEndR = INF_END_SVG * scale; // ∞ endpoint radius (52.5px at 1440px)
+      const TRANS  = 0.04;                // arc entry transition fraction (first 4%)
+      const ARC_TRANS = TRANS;
 
       // ── Orb positions ──
       function orbPos(s: typeof stA, isA: boolean): { x: number; y: number } {
         if (s.phase === "inf") {
-          return lemPos(s.t, cx, cy, rx, ry);
+          // Map GSAP t parameter to path progress [0,1); both A and B offset from π/2
+          const prog = ((s.t - Math.PI / 2) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) / (2 * Math.PI);
+          return infPos(prog, cx, cy, scale);
         }
         if (s.phase === "arc") {
           const p = s.arcProgress;
+          // Smooth transition: ∞ endpoint → ring radius over first TRANS fraction
+          if (p < ARC_TRANS) {
+            const t2 = p / ARC_TRANS;
+            const r = infEndR + (R - infEndR) * t2;
+            return isA ? { x: cx + r, y: cy } : { x: cx - r, y: cy };
+          }
+          const pAdj = (p - ARC_TRANS) / (1 - ARC_TRANS);
           if (isA) {
-            // Upper arc: right (angle=0) → top (angle=-π/2) → left (angle=-π)
-            const angle = -Math.PI * p;
+            const angle = -2 * Math.PI * pAdj;
             return { x: cx + R * Math.cos(angle), y: cy + R * Math.sin(angle) };
           } else {
-            // Lower arc: left (angle=π) → bottom (angle=π/2) → right (angle=0)
-            // In canvas coords sin is positive downward, so π*(1-p) traces through bottom
-            const angle = Math.PI * (1 - p);
+            const angle = Math.PI - 2 * Math.PI * pAdj;
             return { x: cx + R * Math.cos(angle), y: cy + R * Math.sin(angle) };
           }
         }
-        // Center phase: straight line to center
-        const arcEnd = isA ? { x: cx - R, y: cy } : { x: cx + R, y: cy };
+        const arcEnd = isA ? { x: cx + R, y: cy } : { x: cx - R, y: cy };
         const cp = s.centerProgress;
         return {
           x: arcEnd.x + (cx - arcEnd.x) * cp,
@@ -205,14 +230,15 @@ export function Hero({
       const pB = orbPos(stB, false);
 
       // ── ∞ trail accumulation ──
+      // Deposit: map t to ∞ path progress [0,1) offset from π/2 (right endpoint = 0)
       function depositInf(trail: Float32Array, t: number, prevT: number) {
         const dt = t - prevT;
         if (Math.abs(dt) < 1e-5) return;
         const steps = Math.max(1, Math.ceil(Math.abs(dt) / (2 * Math.PI / SEGS) * 4));
         for (let s = 0; s <= steps; s++) {
           const ti  = prevT + dt * (s / steps);
-          const n   = ((ti % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
-          const idx = Math.floor((n / (2 * Math.PI)) * SEGS) % SEGS;
+          const p   = ((ti - Math.PI / 2) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) / (2 * Math.PI);
+          const idx = Math.floor(p * SEGS) % SEGS;
           trail[idx] = Math.min(1, trail[idx] + 0.55);
         }
       }
@@ -220,22 +246,38 @@ export function Hero({
       if (stB.phase === "inf") { depositInf(trailB, stB.t, prevTB); prevTB = stB.t; }
 
       // ── Outer arc accumulation ──
+      // Logo outer ring has gaps at top (~i=90) and bottom (~i=270), each ±12° wide
+      const isRingGap = (i: number) => (i >= 78 && i <= 102) || (i >= 258 && i <= 282);
       function depositArc(trail: Float32Array, prog: number, prev: number) {
         const delta = prog - prev;
         if (delta < 1e-5) return;
         const s0 = Math.max(0, Math.floor(prev * ARC_SEGS) - 1);
         const s1 = Math.min(ARC_SEGS - 1, Math.ceil(prog * ARC_SEGS));
-        for (let i = s0; i <= s1; i++) trail[i] = Math.min(1, trail[i] + 0.8);
+        for (let i = s0; i <= s1; i++) {
+          if (!isRingGap(i)) trail[i] = Math.min(1, trail[i] + 1.0);
+        }
       }
-      if (stA.phase === "arc") { depositArc(arcTrailA, stA.arcProgress, prevArcA); prevArcA = stA.arcProgress; }
-      if (stB.phase === "arc") { depositArc(arcTrailB, stB.arcProgress, prevArcB); prevArcB = stB.arcProgress; }
+      // Skip deposit during entry transition (orb moving from ∞ endpoint to ring)
+      if (stA.phase === "arc" && stA.arcProgress >= ARC_TRANS) {
+        depositArc(arcTrailA, stA.arcProgress, Math.max(ARC_TRANS, prevArcA));
+        prevArcA = stA.arcProgress;
+      }
+      if (stB.phase === "arc" && stB.arcProgress >= ARC_TRANS) {
+        depositArc(arcTrailB, stB.arcProgress, Math.max(ARC_TRANS, prevArcB));
+        prevArcB = stB.arcProgress;
+      }
 
       // ── Decay ──
-      // ∞ trail: slow during build-up, faster during acceleration, persistent after
+      // Freeze all trails once arc phase starts so ∞ remains visible as part of logo shape.
+      // Fast phase uses 0.975 (was 0.930) so ∞ trail survives into the arc phase at ~100%.
+      const arcsDone = stA.arcProgress >= 0.99 && stB.arcProgress >= 0.99;
       const isSlowPhase = stA.t < Math.PI / 2 + 6 * Math.PI;
-      const infDecay = isSlowPhase ? 0.985 : stA.phase === "inf" ? 0.930 : 0.990;
-      for (let i = 0; i < SEGS;     i++) { trailA[i]    *= infDecay; trailB[i]    *= infDecay; }
-      for (let i = 0; i < ARC_SEGS; i++) { arcTrailA[i] *= 0.996;   arcTrailB[i] *= 0.996; }
+      const infDecay = (arcsDone || stA.phase === "arc")
+        ? 0.9998
+        : isSlowPhase ? 0.985 : 0.975;
+      const arcTrailDecay = (arcsDone || stA.phase === "arc") ? 0.9998 : 0.996;
+      for (let i = 0; i < SEGS;     i++) { trailA[i]    *= infDecay;      trailB[i]    *= infDecay; }
+      for (let i = 0; i < ARC_SEGS; i++) { arcTrailA[i] *= arcTrailDecay; arcTrailB[i] *= arcTrailDecay; }
 
       // ── Render ──
       ctx!.clearRect(0, 0, W, H);
@@ -248,7 +290,7 @@ export function Hero({
 
       const aA = stA.alpha;
       const aB = stB.alpha;
-      if (aA < 0.01 && aB < 0.01) {
+      if (st.canvasAlpha < 0.01) {
         if (rafActiveRef.current) rafRef.current = requestAnimationFrame(draw);
         return;
       }
@@ -264,53 +306,53 @@ export function Hero({
         ctx!.fillRect(0, 0, W, H);
       }
 
-      // Trail scale: fades with bgAlpha so trails vanish as background whitens
-      const tv = Math.min(1, st.bgAlpha + 0.05);
-
-      // ── ∞ trail ──
+      // ── ∞ trail ── upper=teal / lower=blue (matches logo color split)
       for (let i = 0; i < SEGS; i++) {
-        const bA = trailA[i] * aA * tv;
-        const bB = trailB[i] * aB * tv;
+        const bA = trailA[i] * aA * st.canvasAlpha;
+        const bB = trailB[i] * aB * st.canvasAlpha;
         if (bA < 0.015 && bB < 0.015) continue;
-        const segT = (i / SEGS) * 2 * Math.PI;
-        const sp   = lemPos(segT, cx, cy, rx, ry);
+        const sp   = infPos(i / SEGS, cx, cy, scale);
+        const isUp = sp.y <= cy;
+        const haloC = isUp ? "0,185,165"  : "50,110,255";
+        const coreC = isUp ? "55,220,200" : "110,165,255";
         if (bA > 0.015) {
-          ctx!.beginPath(); ctx!.arc(sp.x, sp.y, 11 * bA, 0, Math.PI * 2);
-          ctx!.fillStyle = `rgba(50, 110, 255, ${bA * 0.10})`; ctx!.fill();
-          ctx!.beginPath(); ctx!.arc(sp.x, sp.y, Math.max(0.8, 3.5 * bA), 0, Math.PI * 2);
-          ctx!.fillStyle = `rgba(110, 165, 255, ${bA * 0.88})`; ctx!.fill();
+          ctx!.beginPath(); ctx!.arc(sp.x, sp.y, 8 * bA, 0, Math.PI * 2);
+          ctx!.fillStyle = `rgba(${haloC},${bA * 0.08})`; ctx!.fill();
+          ctx!.beginPath(); ctx!.arc(sp.x, sp.y, Math.max(0.8, 2.5 * bA), 0, Math.PI * 2);
+          ctx!.fillStyle = `rgba(${coreC},${bA * 0.88})`; ctx!.fill();
         }
         if (bB > 0.015) {
-          ctx!.beginPath(); ctx!.arc(sp.x, sp.y, 11 * bB, 0, Math.PI * 2);
-          ctx!.fillStyle = `rgba(0, 185, 165, ${bB * 0.10})`; ctx!.fill();
-          ctx!.beginPath(); ctx!.arc(sp.x, sp.y, Math.max(0.8, 3.5 * bB), 0, Math.PI * 2);
-          ctx!.fillStyle = `rgba(55, 220, 200, ${bB * 0.88})`; ctx!.fill();
+          ctx!.beginPath(); ctx!.arc(sp.x, sp.y, 8 * bB, 0, Math.PI * 2);
+          ctx!.fillStyle = `rgba(${haloC},${bB * 0.08})`; ctx!.fill();
+          ctx!.beginPath(); ctx!.arc(sp.x, sp.y, Math.max(0.8, 2.5 * bB), 0, Math.PI * 2);
+          ctx!.fillStyle = `rgba(${coreC},${bB * 0.88})`; ctx!.fill();
         }
       }
 
-      // ── Outer arc trails ──
+      // ── Outer arc trails ── upper=teal / lower=blue, merged single pass
       for (let i = 0; i < ARC_SEGS; i++) {
-        const bA = arcTrailA[i] * aA * tv;
+        if (isRingGap(i)) continue;
+        const bA = arcTrailA[i] * st.canvasAlpha;
         if (bA > 0.015) {
-          const angle = -Math.PI * (i / ARC_SEGS);
+          const angle = -2 * Math.PI * (i / ARC_SEGS);
           const ax = cx + R * Math.cos(angle);
           const ay = cy + R * Math.sin(angle);
-          ctx!.beginPath(); ctx!.arc(ax, ay, lw * 3 * bA, 0, Math.PI * 2);
-          ctx!.fillStyle = `rgba(50, 110, 255, ${bA * 0.10})`; ctx!.fill();
-          ctx!.beginPath(); ctx!.arc(ax, ay, Math.max(1, lw * bA), 0, Math.PI * 2);
-          ctx!.fillStyle = `rgba(110, 165, 255, ${bA * 0.88})`; ctx!.fill();
+          const isUp = ay <= cy;
+          ctx!.beginPath(); ctx!.arc(ax, ay, 8 * bA, 0, Math.PI * 2);
+          ctx!.fillStyle = isUp ? `rgba(0,185,165,${bA*0.08})` : `rgba(36,104,254,${bA*0.08})`; ctx!.fill();
+          ctx!.beginPath(); ctx!.arc(ax, ay, Math.max(0.8, 2.5 * bA), 0, Math.PI * 2);
+          ctx!.fillStyle = isUp ? `rgba(0,210,180,${bA*0.88})` : `rgba(100,160,255,${bA*0.88})`; ctx!.fill();
         }
-      }
-      for (let i = 0; i < ARC_SEGS; i++) {
-        const bB = arcTrailB[i] * aB * tv;
+        const bB = arcTrailB[i] * st.canvasAlpha;
         if (bB > 0.015) {
-          const angle = Math.PI * (1 - i / ARC_SEGS);
+          const angle = Math.PI - 2 * Math.PI * (i / ARC_SEGS);
           const bx = cx + R * Math.cos(angle);
           const by = cy + R * Math.sin(angle);
-          ctx!.beginPath(); ctx!.arc(bx, by, lw * 3 * bB, 0, Math.PI * 2);
-          ctx!.fillStyle = `rgba(0, 185, 165, ${bB * 0.10})`; ctx!.fill();
-          ctx!.beginPath(); ctx!.arc(bx, by, Math.max(1, lw * bB), 0, Math.PI * 2);
-          ctx!.fillStyle = `rgba(55, 220, 200, ${bB * 0.88})`; ctx!.fill();
+          const isUp = by <= cy;
+          ctx!.beginPath(); ctx!.arc(bx, by, 8 * bB, 0, Math.PI * 2);
+          ctx!.fillStyle = isUp ? `rgba(0,185,165,${bB*0.08})` : `rgba(36,104,254,${bB*0.08})`; ctx!.fill();
+          ctx!.beginPath(); ctx!.arc(bx, by, Math.max(0.8, 2.5 * bB), 0, Math.PI * 2);
+          ctx!.fillStyle = isUp ? `rgba(0,210,180,${bB*0.88})` : `rgba(100,160,255,${bB*0.88})`; ctx!.fill();
         }
       }
 
@@ -349,13 +391,10 @@ export function Hero({
         ctx!.fillStyle = ig; ctx!.fill();
       }
 
-      // Orbs fade out as they converge, and are hidden by glow peak
-      const fadeA = stA.phase === "center" ? Math.max(0, 1 - stA.centerProgress * 1.8) : 1;
-      const fadeB = stB.phase === "center" ? Math.max(0, 1 - stB.centerProgress * 1.8) : 1;
+      // Orbs controlled by orbAlpha (separate from trail brightness)
       const gMask = 1 - st.glowAlpha;
-
-      drawOrb(pA, aA * fadeA * gMask,  70, 130, 255);
-      drawOrb(pB, aB * fadeB * gMask,   0, 210, 182);
+      drawOrb(pA, stA.alpha * stA.orbAlpha * gMask,  70, 130, 255);
+      drawOrb(pB, stB.alpha * stB.orbAlpha * gMask,   0, 210, 182);
 
       if (rafActiveRef.current) {
         rafRef.current = requestAnimationFrame(draw);

@@ -7,6 +7,9 @@ export const metadata: Metadata = {
   title: "ENISHI-LAB — テクノロジーで、人間らしさを守る。",
   description:
     "Family Quest、MGX、ご縁ノートなど、人間らしい時間を取り戻すためのプロダクトを作る会社、ENISHI-LABのホームページ。",
+  alternates: {
+    canonical: "/",
+  },
 };
 
 export default function HomePage() {

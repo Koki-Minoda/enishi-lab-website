@@ -648,6 +648,20 @@ ul, ol {
   }
 }
 
+/* ─── Hero Motion Tokens (v1.1) — Spec §⑯ ──────────────────────── */
+:root {
+  --enishi-mass-2:                 0.30;
+  --enishi-easing-awaken:          cubic-bezier(0.08, 0, 0.18, 1);
+  --enishi-easing-flow:            cubic-bezier(0.22, 1, 0.36, 1);
+  --enishi-easing-natural:         cubic-bezier(0.4, 0, 0.2, 1);
+  --enishi-pause-sacred:           700ms;
+  --enishi-pause-echo:             800ms;
+  --enishi-pause-stagger:          80ms;
+  --enishi-reveal-icon-from-scale: 0.94;
+  --enishi-reveal-icon-from-blur:  6px;
+  --enishi-reveal-text-from-y:     8px;
+}
+
 /* ─── Hero component ────────────────────────────────────────────── */
 .hero {
   position: relative;
@@ -659,28 +673,15 @@ ul, ol {
   background-color: var(--color-bg);
 }
 
-/* Ambient centre glow — always visible */
-.hero__aura {
+/* GSAP Canvas — on top of DOM content so glow can mask white-box transition.
+   pointer-events:none lets CTA buttons remain clickable beneath. */
+.hero__canvas {
   position: absolute;
   inset: 0;
-  background: radial-gradient(
-    circle at 50% 45%,
-    rgba(0, 209, 193, 0.08) 0%,
-    rgba(0, 123, 255, 0.04) 35%,
-    transparent 70%
-  );
+  width: 100%;
+  height: 100%;
   pointer-events: none;
-}
-
-/* SVG motion stage — light ribbons */
-.hero__motion {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  pointer-events: none;
-  overflow: hidden;
+  z-index: 2;
 }
 
 .hero__content {
@@ -703,14 +704,13 @@ ul, ol {
 }
 
 .hero__logo-img {
-  width: clamp(80px, 14vw, 140px);
-  height: clamp(80px, 14vw, 140px);
+  width: clamp(110px, 18vw, 190px);
+  height: clamp(110px, 18vw, 190px);
   object-fit: contain;
 }
 
 .hero__logo {
   max-height: clamp(40px, 8vw, 64px);
-  width: auto;
   object-fit: contain;
 }
 
@@ -736,64 +736,29 @@ ul, ol {
   flex-wrap: wrap;
 }
 
-/* Skip button */
+/* Skip button — must sit above canvas (z-index:2) */
 .hero__skip {
   position: absolute;
   bottom: var(--space-8);
   right: var(--space-8);
-  z-index: 2;
+  z-index: 3;
   padding: var(--space-2) var(--space-4);
   font-size: var(--font-size-sm);
-  color: var(--color-text-secondary);
-  background: transparent;
-  border: 1px solid var(--color-border-subtle);
+  color: rgba(200, 215, 240, 0.70);
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(180, 200, 255, 0.25);
   border-radius: var(--radius-full);
   cursor: pointer;
-  transition: color var(--motion-fast) var(--ease-default),
-              border-color var(--motion-fast) var(--ease-default);
+  backdrop-filter: blur(4px);
+  transition: color 0.2s ease, border-color 0.2s ease, background 0.2s ease;
 }
 .hero__skip:hover {
-  color: var(--color-text-primary);
-  border-color: var(--color-border);
+  color: rgba(220, 235, 255, 1);
+  border-color: rgba(180, 200, 255, 0.55);
+  background: rgba(255, 255, 255, 0.10);
 }
 
-/* ── Light ribbon beam base state ── */
-.hero-beam {
-  stroke-dasharray: 1;
-  stroke-dashoffset: 1;
-  opacity: 0;
-}
-
-/* Animation trigger — added in JS when playing */
-.hero-beam--play {
-  animation: heroBm 3s linear forwards;
-}
-
-/* Right beam gets a tiny delay so both feel natural crossing */
-.hero-beam--r.hero-beam--play {
-  animation-delay: 60ms;
-}
-
-@keyframes heroBm {
-  /* 0–400 ms: silence */
-  0%   { stroke-dashoffset: 1; opacity: 0; }
-  /* 400 ms: still hidden */
-  13%  { stroke-dashoffset: 1; opacity: 0;    animation-timing-function: ease-out; }
-  /* 700 ms: ribbon appears at its entry edge */
-  23%  { stroke-dashoffset: 0.98; opacity: 0.75; animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1); }
-  /* 1900 ms: approaching centre crossing — drawing decelerates */
-  63%  { stroke-dashoffset: 0.22; opacity: 0.85; }
-  /* 2200 ms: crossing peak brightness */
-  73%  { stroke-dashoffset: 0.08; opacity: 1;    animation-timing-function: linear; }
-  /* 2600 ms: fully drawn, starts fading */
-  87%  { stroke-dashoffset: 0;    opacity: 0.85; animation-timing-function: ease-in; }
-  /* 3000 ms: ribbons vanish */
-  100% { stroke-dashoffset: 0;    opacity: 0; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .hero-beam--play { animation: none; }
-}
+/* (SVG beam/bloom CSS removed — replaced by GSAP Canvas implementation) */
 
 /* ─── Visually hidden (Accessibility) ──────────────────────────── */
 .sr-only {

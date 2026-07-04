@@ -76,9 +76,9 @@ export function Header() {
             <Image
               src="/logo.png"
               alt="ENISHI-LAB"
-              height={32}
-              width={160}
-              style={{ height: 32, width: "auto", objectFit: "contain" }}
+              height={793}
+              width={1983}
+              style={{ height: "auto", width: "auto", maxHeight: 32, objectFit: "contain" }}
               priority
             />
           </Link>

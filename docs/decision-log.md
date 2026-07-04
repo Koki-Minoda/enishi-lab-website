@@ -49,16 +49,23 @@ Impact:
 `origin/main` と本番サイト（https://enishi-lab.com）は Next.js リニューアル版を正とする。Astro 版は旧版として扱う。
 
 Affected Files:
-- `src/app/page.tsx` — `alternates: { canonical: "/" }` を追加
-- `C:\projects\enishi-lab-website`（Astro 版ローカル）��� origin/main から切り離され旧版扱いに
+
+- src/app/page.tsx
+  - alternates.canonical を追加（metadataBase 単体では canonical が出力されないため）
+
+- docs/decision-log.md
+  - DL-001 を追加
+
+- C:\projects\enishi-lab-website（Astro 版ローカル）
+  - origin/main から切り離され旧版扱いに
 
 Related Sprint: N/A（Sprint B 開始前の Carry-over タスクとして処理）
 
 Related ADR: N/A
 
 Reversible:
-Yes。Astro 版ローカル（`C:\projects\enishi-lab-website`）が残っているため、`git push origin main --force` で復元可能。
+Yes。Astro 版ローカル（C:\projects\enishi-lab-website）が残っているため、`git push origin main --force` で復元可能。
 
 Notes:
-- Learning Capture: Next.js の `metadataBase` 単体では `<link rel="canonical">` は出力されない。`alternates: { canonical: "/" }` を各ページの metadata に明示する必要がある。
+- Learning Capture: Next.js の metadataBase 単体では canonical は出力されない。alternates.canonical を各ページの metadata に明示する必要がある。
 - Observation: 同一 GitHub remote を複数のローカルプロジェクトが共有している場合、force push によって正の実装が入れ替わるリスクがある。README または運用手順書への明記を推奨。

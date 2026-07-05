@@ -1,0 +1,9 @@
+name = "enishi-contact"
+main = "src/index.ts"
+compatibility_date = "2024-01-01"
+
+[vars]
+ALLOWED_ORIGIN = "https://enishi-lab.com"
+TO_EMAIL = "fireflower.hirona.luv@gmail.com"
+
+# Secrets (set via: wrangler secret put TURNSTILE_SECRET / RESEND_API_KEY)

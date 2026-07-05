@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { ContactForm } from "@/components/forms/ContactForm";
 
 export const metadata: Metadata = {
@@ -38,6 +39,19 @@ export default function ContactPage() {
         {/* Form */}
         <div>
           <ContactForm />
+          <p
+            style={{
+              fontSize: "var(--font-size-xs)",
+              color: "var(--color-text-tertiary)",
+              marginTop: "var(--space-2)",
+            }}
+          >
+            送信することで
+            <Link href="/privacy/" style={{ color: "var(--color-interactive)" }}>
+              プライバシーポリシー
+            </Link>
+            に同意したものとします。
+          </p>
         </div>
 
         {/* Sidebar info */}

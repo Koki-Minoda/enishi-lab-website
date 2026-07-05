@@ -30,6 +30,8 @@ git revert <commit> && git push origin master:main
 | 名前 | 内容 |
 |------|------|
 | NEXT_PUBLIC_GA_MEASUREMENT_ID | GA4 の Measurement ID（例: G-XXXXXXXXXX） |
+| NEXT_PUBLIC_TURNSTILE_SITE_KEY | Cloudflare Turnstile のサイトキー（公開値） |
+| NEXT_PUBLIC_CONTACT_API_URL    | Cloudflare Worker のエンドポイント URL |
 
 **Secrets と Variables の違い:**
 - Secrets: ログに出力されない機密値（SSH 鍵、APIキー等）
@@ -83,3 +85,15 @@ curl -s https://enishi-lab.com/ | grep "og:url"
 
 - `/var/www/mgx-poker`、nginx 設定（`/etc/nginx/sites-available/mgx-poker`）には一切触れない
 - rsync の対象は `/var/www/enishi-lab/` のみ
+
+---
+
+## 7. Cloudflare Worker（Contact フォーム）デプロイ手順
+
+1. `cd worker && npm install`
+2. `wrangler secret put TURNSTILE_SECRET`（Cloudflare Turnstile のシークレットキー）
+3. `wrangler secret put RESEND_API_KEY`（Resend API キー）
+4. `wrangler deploy`
+5. 発行された Worker URL を GitHub Variables `NEXT_PUBLIC_CONTACT_API_URL` に設定
+6. Cloudflare Turnstile ダッシュボードでサイトキーを取得し `NEXT_PUBLIC_TURNSTILE_SITE_KEY` に設定
+7. 本番確認: `https://enishi-lab.com/contact/` でフォーム送信テスト

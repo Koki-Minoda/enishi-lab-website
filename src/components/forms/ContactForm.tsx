@@ -1,6 +1,10 @@
 "use client";
 
 import { useState } from "react";
+import { Turnstile } from "@marsidev/react-turnstile";
+
+const SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
+const API_URL = process.env.NEXT_PUBLIC_CONTACT_API_URL;
 
 interface FormState {
   name: string;
@@ -27,6 +31,8 @@ export function ContactForm() {
   });
   const [errors, setErrors] = useState<FormErrors>({});
   const [status, setStatus] = useState<SubmitStatus>("idle");
+  const [token, setToken] = useState<string | null>(null);
+  const [tokenError, setTokenError] = useState<string | null>(null);
 
   function validate(): FormErrors {
     const errs: FormErrors = {};
@@ -65,10 +71,35 @@ export function ContactForm() {
       return;
     }
 
+    // Turnstile check (only enforced when a site key is configured)
+    if (SITE_KEY && !token) {
+      setTokenError("スパムチェックを完了してください");
+      return;
+    }
+    setTokenError(null);
+
     setStatus("sending");
     try {
-      await new Promise((r) => setTimeout(r, 1000));
-      setStatus("success");
+      if (!API_URL) {
+        // Development fallback: no worker endpoint configured
+        console.warn(
+          "NEXT_PUBLIC_CONTACT_API_URL is not set — simulating successful submission."
+        );
+        await new Promise((r) => setTimeout(r, 500));
+        setStatus("success");
+        return;
+      }
+
+      const res = await fetch(API_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...form, token: token ?? "" }),
+      });
+      if (res.ok) {
+        setStatus("success");
+      } else {
+        setStatus("error");
+      }
     } catch {
       setStatus("error");
     }
@@ -253,6 +284,22 @@ export function ContactForm() {
           </p>
         )}
       </div>
+
+      {/* Turnstile spam check (rendered only when site key is configured) */}
+      {SITE_KEY && (
+        <div className="form-group">
+          <Turnstile
+            siteKey={SITE_KEY}
+            onSuccess={setToken}
+            onError={() => setToken(null)}
+          />
+          {tokenError && (
+            <p className="form-error" role="alert">
+              {tokenError}
+            </p>
+          )}
+        </div>
+      )}
 
       {/* Submit — always last, full width on mobile (UCL §8-8) */}
       <div style={{ marginTop: "var(--space-2)" }}>

@@ -49,7 +49,7 @@ export default function PhilosophyPage() {
         </p>
 
         <p>
-          縁は、英語では "connection" とも "fate" とも訳されるが、どちらも完全ではない。
+          縁は、英語では &quot;connection&quot; とも &quot;fate&quot; とも訳されるが、どちらも完全ではない。
           縁は、偶然の出会いと、意志による育成の間に存在する。
           出会いは偶然かもしれない。しかし、その縁を大切にするかどうかは、選択の問題だ。
         </p>

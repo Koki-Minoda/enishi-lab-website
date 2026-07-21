@@ -4,7 +4,7 @@ import Link from "next/link";
 import { getJournalArticles, getJournalArticle, formatDate } from "@/lib/content";
 
 interface Props {
-  params: { slug: string };
+  params: Promise<{ slug: string }>;
 }
 
 export async function generateStaticParams() {
@@ -13,7 +13,8 @@ export async function generateStaticParams() {
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const article = await getJournalArticle(params.slug);
+  const { slug } = await params;
+  const article = await getJournalArticle(slug);
   if (!article) return { title: "Not Found" };
   return {
     title: article.title,
@@ -29,7 +30,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function JournalArticlePage({ params }: Props) {
-  const article = await getJournalArticle(params.slug);
+  const { slug } = await params;
+  const article = await getJournalArticle(slug);
   if (!article) notFound();
 
   return (

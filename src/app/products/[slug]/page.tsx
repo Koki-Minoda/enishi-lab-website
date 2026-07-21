@@ -4,7 +4,7 @@ import Link from "next/link";
 import { getProducts, getProduct } from "@/lib/content";
 
 interface Props {
-  params: { slug: string };
+  params: Promise<{ slug: string }>;
 }
 
 export async function generateStaticParams() {
@@ -13,7 +13,8 @@ export async function generateStaticParams() {
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const product = getProduct(params.slug);
+  const { slug } = await params;
+  const product = getProduct(slug);
   if (!product) return { title: "Not Found" };
   return {
     title: product.name,
@@ -25,8 +26,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-export default function ProductDetailPage({ params }: Props) {
-  const product = getProduct(params.slug);
+export default async function ProductDetailPage({ params }: Props) {
+  const { slug } = await params;
+  const product = getProduct(slug);
   if (!product) notFound();
 
   return (

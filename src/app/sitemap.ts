@@ -3,6 +3,8 @@ import { getProducts, getJournalArticles } from "@/lib/content";
 
 const BASE_URL = "https://enishi-lab.com";
 
+export const dynamic = "force-static";
+
 export default function sitemap(): MetadataRoute.Sitemap {
   const products = getProducts();
   const articles = getJournalArticles();

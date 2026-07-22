@@ -3,14 +3,18 @@
 ## 1. デプロイ
 
 ### 通常デプロイ
-```
-git push origin master:main
+```bash
+git push origin main
 ```
 push to main で GitHub Actions が自動起動し、VPS へ rsync される。
 
+Active workflow: [`.github/workflows/deploy.yml`](../../.github/workflows/deploy.yml)
+
+デプロイ後はGitHub ActionsのDeploy runが成功していることと、本番URLの主要ページがHTTP 200を返すことを確認する。
+
 ### ロールバック
-```
-git revert <commit> && git push origin master:main
+```bash
+git revert <commit> && git push origin main
 ```
 
 ---
